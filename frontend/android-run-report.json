@@ -1,0 +1,56 @@
+[
+  {
+    "name": "OTP login (fake SMS)",
+    "ok": true,
+    "via": "app-ui",
+    "evidence": "logged-in UI"
+  },
+  {
+    "name": "secure storage has token",
+    "ok": true,
+    "via": "app-ui+run-as",
+    "evidence": "cap_sec token keys present"
+  },
+  {
+    "name": "UI book → Browser.open → fake checkout",
+    "ok": false,
+    "via": "app-ui",
+    "evidence": "no confirm; نوبت‌های من | وقتینو|نوبت‌های من | وقتینو|نشان وقتینو|وقتینو|حالت نمایش: هماهنگ با سیستم — برای تغییر لمس کنید|نوبت‌های من|وقت‌هایی که گرفتی و نتیجه‌شان|تازه‌سازی نوبت‌ها|هنوز نوبتی نگرفته‌اید|از فهرست کسب‌وکارها یک خدمت و ساعت انتخاب کنید؛ نوبت‌هایتان همین‌جا با وضعیت و نتیجهٔشان می‌مانند.|کشف کسب‌وکارها|ناوبری اصلی|خانه|جستجو|نوبت‌ها|نشان‌شده‌ها|پروفایل|Notifications (F8)"
+  },
+  {
+    "name": "Cold-start: UI to checkout before kill",
+    "ok": false,
+    "via": "app-ui",
+    "evidence": "no confirm; نوبت‌های من | وقتینو|نوبت‌های من | وقتینو|نشان وقتینو|وقتینو|حالت نمایش: هماهنگ با سیستم — برای تغییر لمس کنید|نوبت‌های من|وقت‌هایی که گرفتی و نتیجه‌شان|تازه‌سازی نوبت‌ها|هنوز نوبتی نگرفته‌اید|از فهرست کسب‌وکارها یک خدمت و ساعت انتخاب کنید؛ نوبت‌هایتان همین‌جا با وضعیت و نتیجهٔشان می‌مانند.|کشف کسب‌وکارها|ناوبری اصلی|خانه|جستجو|نوبت‌ها|نشان‌شده‌ها|پروفایل|Notifications (F8)"
+  },
+  {
+    "name": "Cancel payment from fake checkout",
+    "ok": false,
+    "via": "app-ui",
+    "evidence": "no confirm; نوبت‌های من | وقتینو|نوبت‌های من | وقتینو|نشان وقتینو|وقتینو|حالت نمایش: هماهنگ با سیستم — برای تغییر لمس کنید|نوبت‌های من|وقت‌هایی که گرفتی و نتیجه‌شان|تازه‌سازی نوبت‌ها|هنوز نوبتی نگرفته‌اید|از فهرست کسب‌وکارها یک خدمت و ساعت انتخاب کنید؛ نوبت‌هایتان همین‌جا با وضعیت و نتیجهٔشان می‌مانند.|کشف کسب‌وکارها|ناوبری اصلی|خانه|جستجو|نوبت‌ها|نشان‌شده‌ها|پروفایل|Notifications (F8)"
+  },
+  {
+    "name": "Duplicate payment return idempotent",
+    "ok": false,
+    "via": "deep-link+host-api",
+    "evidence": "Error: Command failed: C:\\Users\\amirz\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe shell am start -a android.intent.action.VIEW -d http://10.0.2.2:3333/payments/zarinpal/fake-checkout?Authority=FAKE-01M3CVTZX0BFRZSTN1MR5DJRTX&amount=2500000 -p com.android.chrome\n/system/bin/sh: -p: inaccessible or not found\r\n"
+  },
+  {
+    "name": "Network error on payment result poll",
+    "ok": true,
+    "via": "deep-link + network toggle (not full UI book)",
+    "evidence": "error UI shown; recoveredHint=false; نتیجهٔ پرداخت | وقتینو|نتیجهٔ پرداخت | وقتینو|بررسی نتیجهٔ پرداخت ممکن نشد|اتصال اینترنت برقرار نشد. دوباره تلاش کنید.|تلاش مجدد|Notifications (F8)"
+  },
+  {
+    "name": "Logout clears token + protected routes need login",
+    "ok": false,
+    "via": "app-ui",
+    "evidence": "logoutTap=false; tokenGone=false; needsLogin=false; ui=نتیجهٔ پرداخت | وقتینو|نتیجهٔ پرداخت | وقتینو|بررسی نتیجهٔ پرداخت ممکن نشد|پرداخت پیدا نشد.|تلاش مجدد|Notifications (F8)"
+  },
+  {
+    "name": "HTTP cleartext/mixedContent gated to debug/dev",
+    "ok": true,
+    "via": "static-config",
+    "evidence": "mainSecure=true; debugAllows=true; capGated=true"
+  }
+]

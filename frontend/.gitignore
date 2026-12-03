@@ -1,0 +1,29 @@
+# Nuxt
+.nuxt
+.output
+.data
+dist
+
+# Node
+node_modules
+*.log
+
+# Env
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Capacitor native build artifacts (keep android/ / ios/ projects tracked)
+android/app/build
+android/.gradle
+android/local.properties
+ios/App/Pods
+ios/App/build
+*.xcuserstate

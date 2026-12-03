@@ -1,0 +1,266 @@
+/* ============================================================================
+   WAQTINO — DESIGN TOKENS (منبع واحد حقیقت)
+   ----------------------------------------------------------------------------
+   قانون طلایی: هگز/مقادیر خام فقط در همین فایل. کامپوننت‌ها فقط از توکن‌های
+   معنایی استفاده می‌کنند (bg-surface، text-foreground-secondary، border-line …)
+
+   جریان:
+     پالت‌های خام (brand/neutral/accent + سایه‌ها)
+        ↓ :root / .dark
+     توکن‌های معنایی --wq-*
+        ↓ @theme inline
+     کلاس‌های Tailwind معنایی  +  متغیرهای --ui-* (Nuxt UI runtime)
+        ↓
+     کامپوننت‌ها
+
+   ▶ تغییر رنگ برند و سطوح: بلوک‌های پالت و توکن‌های معنایی همین فایل.
+   ▶ مستندات کامل: docs/DESIGN-SYSTEM.md
+   ========================================================================== */
+
+@theme static {
+  /* ---------- فونت ---------- */
+  --font-sans:
+    'Vazirmatn Variable', 'Vazirmatn', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Tahoma, sans-serif;
+
+  /* ---------- آبی جوهری: رنگ اصلی تعامل و رزرو ---------- */
+  --color-brand-50: #f1f6fb;
+  --color-brand-100: #dceaf5;
+  --color-brand-200: #bdd6e9;
+  --color-brand-300: #91bad8;
+  --color-brand-400: #659dc5;
+  --color-brand-500: #4279a5;
+  --color-brand-600: #274c77; /* ◀ primary روشن؛ خوانا با متن سفید */
+  --color-brand-700: #204266;
+  --color-brand-800: #1a3553;
+  --color-brand-900: #142940;
+  --color-brand-950: #0c1c2d;
+
+  /* ---------- خنثی‌های سرد ---------- */
+  --color-neutral-50: #f5f8fc;
+  --color-neutral-100: #ecf2f8;
+  --color-neutral-200: #dce6f0;
+  --color-neutral-300: #c8d5e2;
+  --color-neutral-400: #a6b7c8;
+  --color-neutral-500: #64788d;
+  --color-neutral-600: #50677c;
+  --color-neutral-700: #40566c;
+  --color-neutral-800: #2c4054;
+  --color-neutral-900: #1b2c3c;
+  --color-neutral-950: #101d2a;
+
+  /* ---------- شعاع (مقیاس کوچک و حساب‌شده) ----------
+     pills فقط برای chip/tag/status؛ کارت‌ها حداکثر xl. */
+  --radius-xs: 0.25rem; /* ۴  */
+  --radius-sm: 0.375rem; /* ۶ */
+  --radius-md: 0.5rem; /* ۸  */
+  --radius-lg: 0.75rem; /* ۱۲ — دکمه/اینپوت */
+  --radius-xl: 1rem; /* ۱۶ — کارت */
+  --radius-2xl: 1.25rem; /* ۲۰ — شیت/دیالوگ */
+}
+
+/* ============================================================================
+   توکن‌های معنایی — حالت روشن
+   ========================================================================== */
+@layer base {
+  :root {
+    /* برند */
+    --wq-primary: var(--color-brand-600);
+    --wq-primary-hover: color-mix(in oklab, var(--color-brand-600) 88%, black);
+    --wq-primary-active: color-mix(in oklab, var(--color-brand-600) 76%, black);
+    --wq-primary-foreground: #ffffff;
+    --wq-accent: #e76f51;
+
+    /* سطوح */
+    --wq-background: var(--color-neutral-50);
+    --wq-surface: #ffffff;
+    --wq-surface-raised: #ffffff;
+    --wq-surface-overlay: #ffffff;
+    --wq-surface-muted: var(--color-neutral-100);
+    --wq-surface-inverse: var(--color-neutral-900);
+
+    /* متن */
+    --wq-foreground: var(--color-neutral-900);
+    --wq-foreground-strong: var(--color-neutral-950);
+    --wq-foreground-secondary: var(--color-neutral-600);
+    --wq-foreground-muted: var(--color-neutral-500);
+    --wq-foreground-disabled: var(--color-neutral-400);
+    --wq-inverse: var(--color-neutral-50);
+
+    /* خطوط */
+    --wq-line: var(--color-neutral-200);
+    --wq-line-subtle: var(--color-neutral-100);
+    --wq-line-strong: var(--color-neutral-300);
+    --wq-line-focus: var(--wq-primary);
+
+    /* وضعیت‌ها (light) */
+    --wq-success: #16a34a;
+    --wq-warning: #d97706;
+    --wq-error: #dc2626;
+    --wq-info: #0284c7;
+
+    /* سایه‌ها (خفيف و مقصوددار) */
+    --wq-shadow-raised:
+      0 1px 2px rgb(18 36 54 / 0.05),
+      0 1px 3px rgb(18 36 54 / 0.06);
+    --wq-shadow-pop:
+      0 12px 32px -12px rgb(18 36 54 / 0.22),
+      0 4px 12px rgb(18 36 54 / 0.08);
+    --wq-shadow-sticky: 0 -8px 24px -16px rgb(18 36 54 / 0.28);
+
+    /* موشن */
+    --wq-dur-1: 120ms;
+    --wq-dur-2: 180ms;
+    --wq-dur-3: 280ms;
+    --wq-ease: cubic-bezier(0.2, 0, 0, 1);
+
+    /* ابعاد ساختاری */
+    --wq-header-h: 3.75rem;
+    --wq-tabbar-h: 4.5rem;
+    --wq-content-max: 42rem;
+    --wq-page-px: 1rem;
+  }
+
+  /* ==========================================================================
+     دارک‌مود — دست‌ساز، نه معکوس‌شده. سلسله‌مراتب با سطح+خط روشن‌تر حفظ می‌شود.
+     ========================================================================== */
+  .dark {
+    --wq-primary: var(--color-brand-300);
+    --wq-primary-hover: color-mix(in oklab, var(--color-brand-300) 88%, white);
+    --wq-primary-active: color-mix(in oklab, var(--color-brand-300) 78%, white);
+    --wq-primary-foreground: #0c1c2d;
+    --wq-accent: #f28a6e;
+
+    --wq-background: var(--color-neutral-950);
+    --wq-surface: #172838;
+    --wq-surface-raised: #1e3245;
+    --wq-surface-overlay: #263b4f;
+    --wq-surface-muted: #0e1925;
+    --wq-surface-inverse: var(--color-neutral-50);
+
+    --wq-foreground: #e9f0f7;
+    --wq-foreground-strong: #f6f9fc;
+    --wq-foreground-secondary: #b4c3d2;
+    --wq-foreground-muted: #91a4b8;
+    --wq-foreground-disabled: #61788d;
+    --wq-inverse: var(--color-neutral-950);
+
+    --wq-line: #2b4054;
+    --wq-line-subtle: #233649;
+    --wq-line-strong: #3b5369;
+    --wq-line-focus: var(--wq-primary);
+
+    --wq-success: #4ade80;
+    --wq-warning: #fbbf24;
+    --wq-error: #f87171;
+    --wq-info: #38bdf8;
+
+    --wq-shadow-raised:
+      0 1px 2px rgb(0 0 0 / 0.5),
+      0 2px 6px rgb(0 0 0 / 0.35);
+    --wq-shadow-pop:
+      0 16px 40px -12px rgb(0 0 0 / 0.7),
+      0 4px 12px rgb(0 0 0 / 0.5);
+    --wq-shadow-sticky: 0 -8px 24px -12px rgb(0 0 0 / 0.6);
+  }
+
+  /* --- توکن‌های مشتق‌شده (soft/border از رنگ پایه، خودکار در هر دو تم) --- */
+  :root {
+    --wq-primary-soft: color-mix(in oklab, var(--wq-primary) 11%, var(--wq-surface));
+    --wq-primary-border: color-mix(in oklab, var(--wq-primary) 38%, var(--wq-line));
+    --wq-accent-soft: color-mix(in oklab, var(--wq-accent) 13%, var(--wq-surface));
+
+    --wq-success-soft: color-mix(in oklab, var(--wq-success) 12%, var(--wq-surface));
+    --wq-success-border: color-mix(in oklab, var(--wq-success) 38%, var(--wq-line));
+    --wq-warning-soft: color-mix(in oklab, var(--wq-warning) 14%, var(--wq-surface));
+    --wq-warning-border: color-mix(in oklab, var(--wq-warning) 38%, var(--wq-line));
+    --wq-error-soft: color-mix(in oklab, var(--wq-error) 11%, var(--wq-surface));
+    --wq-error-border: color-mix(in oklab, var(--wq-error) 38%, var(--wq-line));
+    --wq-info-soft: color-mix(in oklab, var(--wq-info) 11%, var(--wq-surface));
+    --wq-info-border: color-mix(in oklab, var(--wq-info) 38%, var(--wq-line));
+
+    /* ---------- نگاشت به runtime Nuxt UI ---------- */
+    --ui-primary: var(--wq-primary);
+    --ui-secondary: var(--color-neutral-600);
+    --ui-success: var(--wq-success);
+    --ui-info: var(--wq-info);
+    --ui-warning: var(--wq-warning);
+    --ui-error: var(--wq-error);
+
+    --ui-bg: var(--wq-background);
+    --ui-bg-muted: var(--wq-surface-muted);
+    --ui-bg-elevated: var(--wq-surface-raised);
+    --ui-bg-accented: var(--wq-surface-overlay);
+    --ui-bg-inverted: var(--wq-surface-inverse);
+
+    --ui-text: var(--wq-foreground);
+    --ui-text-highlighted: var(--wq-foreground-strong);
+    --ui-text-muted: var(--wq-foreground-secondary);
+    --ui-text-dimmed: var(--wq-foreground-muted);
+
+    --ui-border: var(--wq-line);
+    --ui-border-accented: var(--wq-line-strong);
+    --ui-border-inverted: var(--wq-inverse);
+
+    --ui-radius: var(--radius-lg);
+  }
+
+  .dark {
+    --ui-secondary: var(--color-neutral-300);
+  }
+}
+
+/* ============================================================================
+   خروجی کلاس‌های Tailwind معنایی (به متغیرهای runtime ارجاع می‌دهند تا
+   با سوییچ تم خودکار تغییر کنند)
+   ========================================================================== */
+@theme inline {
+  --color-background: var(--wq-background);
+  --color-surface: var(--wq-surface);
+  --color-surface-raised: var(--wq-surface-raised);
+  --color-surface-overlay: var(--wq-surface-overlay);
+  --color-surface-muted: var(--wq-surface-muted);
+  --color-surface-inverse: var(--wq-surface-inverse);
+
+  --color-foreground: var(--wq-foreground);
+  --color-foreground-strong: var(--wq-foreground-strong);
+  --color-foreground-secondary: var(--wq-foreground-secondary);
+  --color-foreground-muted: var(--wq-foreground-muted);
+  --color-foreground-disabled: var(--wq-foreground-disabled);
+  --color-inverse: var(--wq-inverse);
+
+  --color-line: var(--wq-line);
+  --color-line-subtle: var(--wq-line-subtle);
+  --color-line-strong: var(--wq-line-strong);
+  --color-line-focus: var(--wq-line-focus);
+
+  --color-primary-hover: var(--wq-primary-hover);
+  --color-primary-active: var(--wq-primary-active);
+  --color-primary-soft: var(--wq-primary-soft);
+  --color-primary-border: var(--wq-primary-border);
+  --color-primary-foreground: var(--wq-primary-foreground);
+  --color-accent: var(--wq-accent);
+  --color-accent-soft: var(--wq-accent-soft);
+
+  --color-success: var(--wq-success);
+  --color-success-soft: var(--wq-success-soft);
+  --color-success-border: var(--wq-success-border);
+  --color-warning: var(--wq-warning);
+  --color-warning-soft: var(--wq-warning-soft);
+  --color-warning-border: var(--wq-warning-border);
+  --color-error: var(--wq-error);
+  --color-error-soft: var(--wq-error-soft);
+  --color-error-border: var(--wq-error-border);
+  --color-info: var(--wq-info);
+  --color-info-soft: var(--wq-info-soft);
+  --color-info-border: var(--wq-info-border);
+
+  /* ارتفاع (Elevation) — به‌صورت کلاس معنایی */
+  --shadow-raised: var(--wq-shadow-raised);
+  --shadow-pop: var(--wq-shadow-pop);
+  --shadow-sticky: var(--wq-shadow-sticky);
+
+  /* موشن */
+  --ease-wq: var(--wq-ease);
+  --transition-duration-fast: var(--wq-dur-1);
+}
