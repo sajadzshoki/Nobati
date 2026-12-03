@@ -314,6 +314,10 @@ export default class EmployeeManagementService {
 
     return {
       ...toBookableEmployeeDto(employee, serviceIds),
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      phone: employee.phone,
+      userId: employee.userId,
       displayName: employee.displayName,
       activeServiceCount,
       orphanedServiceNames: this.orphanedServiceNames(employee, context),

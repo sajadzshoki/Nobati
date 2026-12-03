@@ -36,7 +36,7 @@ export interface Business {
   rating: BusinessRating
   isVerified: boolean
   status: BusinessStatus
-  ownerUserId: EntityId
+  ownerUserId?: EntityId
   createdAt: ISODateTime
 }
 

@@ -161,15 +161,44 @@ export default class BusinessDiscoveryService {
     return employees.map((e) => toBookableEmployeeDto(e, byEmployee.get(e.id) ?? []))
   }
 
-  async getServiceHistorySnapshot(serviceId: string) {
+  async getServiceHistorySnapshot(serviceId: string, userId: string, isAdmin = false) {
     const service = await Service.query().where('id', serviceId).first()
     if (!service) return null
+    if (!isAdmin) {
+      const hasAccess = await this.hasHistoryAccess(userId, service.businessId, { serviceId })
+      if (!hasAccess) return null
+    }
     return { name: service.name, durationMinutes: service.durationMinutes }
   }
 
-  async getEmployeeHistorySnapshot(employeeId: string) {
+  async getEmployeeHistorySnapshot(employeeId: string, userId: string, isAdmin = false) {
     const employee = await Employee.query().where('id', employeeId).first()
     if (!employee) return null
+    if (!isAdmin && employee.userId !== userId) {
+      const hasAccess = await this.hasHistoryAccess(userId, employee.businessId, { employeeId })
+      if (!hasAccess) return null
+    }
     return { name: employee.displayName }
+  }
+
+  private async hasHistoryAccess(
+    userId: string,
+    businessId: string,
+    filter: { serviceId?: string; employeeId?: string }
+  ): Promise<boolean> {
+    const owned = await Business.query()
+      .where('id', businessId)
+      .where('owner_user_id', userId)
+      .first()
+    if (owned) return true
+
+    const bookingQuery = db
+      .from('bookings')
+      .where('customer_id', userId)
+      .where('business_id', businessId)
+    if (filter.serviceId) bookingQuery.where('service_id', filter.serviceId)
+    if (filter.employeeId) bookingQuery.where('employee_id', filter.employeeId)
+    const booking = await bookingQuery.first()
+    return Boolean(booking)
   }
 }

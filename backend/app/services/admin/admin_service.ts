@@ -8,7 +8,7 @@ import Booking from '#models/booking'
 import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
 import { getPaymentGateway } from '#services/payments/zarinpal_gateway'
-import { toBusinessDto } from '#transformers/domain_transformers'
+import { toOwnedBusinessDto } from '#transformers/domain_transformers'
 
 export type ReviewDecision = 'approve' | 'reject'
 
@@ -21,7 +21,7 @@ export default class AdminService {
       .whereNull('deleted_at')
       .orderBy('created_at', 'asc')
       .limit(100)
-    return rows.map((b) => toBusinessDto(b))
+    return rows.map((b) => toOwnedBusinessDto(b))
   }
 
   async reviewBusiness(
@@ -35,7 +35,7 @@ export default class AdminService {
 
     if (decision === 'approve') {
       if (business.status === 'active') {
-        return toBusinessDto(business)
+        return toOwnedBusinessDto(business)
       }
       if (business.status !== 'pending_review' && business.status !== 'suspended') {
         throw AppException.conflict('INVALID_STATUS', 'این کسب‌وکار قابل تأیید نیست.')
@@ -52,11 +52,11 @@ export default class AdminService {
         targetId: business.id,
         payload: { note: note ?? null, previousStatus, nextStatus: 'active' },
       })
-      return toBusinessDto(business)
+      return toOwnedBusinessDto(business)
     }
 
     if (business.status === 'suspended') {
-      return toBusinessDto(business)
+      return toOwnedBusinessDto(business)
     }
     const previousStatus = business.status
     business.status = 'suspended'
@@ -70,7 +70,7 @@ export default class AdminService {
       targetId: business.id,
       payload: { note: note ?? null, previousStatus, nextStatus: 'suspended' },
     })
-    return toBusinessDto(business)
+    return toOwnedBusinessDto(business)
   }
 
   async listNeedsRefundPayments() {

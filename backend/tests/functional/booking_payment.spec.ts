@@ -343,6 +343,68 @@ test.group('Booking + payment sensitive scenarios', (group) => {
     })
     assert.isTrue(again.success)
   })
+
+  test('idempotencyKey is scoped per user, guards expired hold, and retry returns checkout URL', async ({
+    assert,
+  }) => {
+    const userA = await login('09120001008')
+    const userB = await login('09120001009')
+    const { business, service } = await seedBusiness(userA.user.id)
+    const slotA = nextOpenSlot()
+    const slotB = {
+      start: DateTime.fromISO(slotA.start).plus({ hours: 2 }).toISO()!,
+      end: DateTime.fromISO(slotA.end).plus({ hours: 2 }).toISO()!,
+    }
+    const bookings = new BookingService()
+    const createdA = await bookings.create(userA.user.id, {
+      businessId: business.id,
+      serviceId: service.id,
+      start: slotA.start,
+      end: slotA.end,
+      price: service.priceToman,
+    })
+    const createdB = await bookings.create(userB.user.id, {
+      businessId: business.id,
+      serviceId: service.id,
+      start: slotB.start,
+      end: slotB.end,
+      price: service.priceToman,
+    })
+    assert.isTrue(createdA.success && createdB.success)
+
+    const payments = new PaymentService()
+    const sharedKey = `shared-${newId()}`
+    const pA = await payments.initiate(userA.user.id, createdA.bookingId!, sharedKey)
+    const pB = await payments.initiate(userB.user.id, createdB.bookingId!, sharedKey)
+    assert.notEqual(pA.id, pB.id)
+    assert.equal(pB.bookingId, createdB.bookingId)
+
+    // Retry for userA returns checkout URL (never callback?Status=OK)
+    const retryA = await payments.initiate(userA.user.id, createdA.bookingId!, sharedKey)
+    assert.equal(retryA.id, pA.id)
+    assert.isDefined(retryA.paymentUrl)
+    assert.notInclude(retryA.paymentUrl!, 'Status=OK')
+
+    // Expired hold cannot initiate new payment
+    const bookingB = await Booking.findOrFail(createdB.bookingId!)
+    bookingB.holdExpiresAt = DateTime.now().minus({ minutes: 1 })
+    await bookingB.save()
+    const slotC = {
+      start: DateTime.fromISO(slotA.start).plus({ hours: 4 }).toISO()!,
+      end: DateTime.fromISO(slotA.end).plus({ hours: 4 }).toISO()!,
+    }
+    const createdC = await bookings.create(userB.user.id, {
+      businessId: business.id,
+      serviceId: service.id,
+      start: slotC.start,
+      end: slotC.end,
+      price: service.priceToman,
+    })
+    const bookingC = await Booking.findOrFail(createdC.bookingId!)
+    bookingC.holdExpiresAt = DateTime.now().minus({ minutes: 1 })
+    await bookingC.save()
+    await assert.rejects(() => payments.initiate(userB.user.id, bookingC.id, `exp-${newId()}`))
+  })
 })
 
 test.group('Owner access control', (group) => {
@@ -382,11 +444,15 @@ test.group('Employee account linking (O3 — disabled by default)', (group) => {
       firstName: 'کارمند',
       lastName: 'تست',
       title: null,
-      phone: null,
+      phone: '09120004009',
       avatarUrl: null,
       status: 'active',
       serviceIds: [],
     })
+    assert.equal(employee.firstName, 'کارمند')
+    assert.equal(employee.lastName, 'تست')
+    assert.equal(employee.phone, '09120004009')
+    assert.isNull(employee.userId)
 
     const response = await client
       .post(`/owner/businesses/${business.id}/employees/${employee.id}/link`)

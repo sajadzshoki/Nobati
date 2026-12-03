@@ -26,9 +26,15 @@ export function toBusinessDto(b: Business, category?: BusinessCategory | null) {
     rating: { average: Number(b.ratingAverage), count: b.ratingCount },
     isVerified: b.isVerified,
     status: b.status,
-    ownerUserId: b.ownerUserId,
     createdAt: b.createdAt.toISO()!,
     ...(category ? {/* category resolved separately by callers that need it */} : {}),
+  }
+}
+
+export function toOwnedBusinessDto(b: Business, category?: BusinessCategory | null) {
+  return {
+    ...toBusinessDto(b, category),
+    ownerUserId: b.ownerUserId,
   }
 }
 

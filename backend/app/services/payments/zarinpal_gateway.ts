@@ -11,6 +11,7 @@ export interface PaymentGateway {
     callbackUrl: string
     metadata?: Record<string, string>
   }): Promise<{ authority: string; paymentUrl: string }>
+  checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string
   verifyPayment(input: {
     authority: string
     amountRial: number
@@ -39,24 +40,28 @@ export class FakeZarinpalGateway implements PaymentGateway {
   /** When true, the next refundPayment call returns ok:false. */
   failNextRefund = false
 
-  async requestPayment(input: { amountRial: number; description: string; callbackUrl: string }) {
-    const authority = `FAKE-${newId()}`
-    this.authorities.set(authority, { amountRial: input.amountRial, paid: false, refunded: false })
-    // Serve an HTML checkout page (not a direct callback) so Custom Tabs / external
-    // browsers can show Pay / Cancel — mirroring a real gateway start-pay page.
-    let checkoutUrl: string
+  checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string {
     try {
       const cb = new URL(input.callbackUrl)
       const checkout = new URL('/payments/zarinpal/fake-checkout', cb.origin)
-      checkout.searchParams.set('Authority', authority)
+      checkout.searchParams.set('Authority', input.authority)
       checkout.searchParams.set('amount', String(input.amountRial))
-      checkoutUrl = checkout.toString()
+      return checkout.toString()
     } catch {
-      checkoutUrl = `${input.callbackUrl}?Authority=${authority}&Status=OK`
+      return `/payments/zarinpal/fake-checkout?Authority=${encodeURIComponent(input.authority)}&amount=${encodeURIComponent(String(input.amountRial))}`
     }
+  }
+
+  async requestPayment(input: { amountRial: number; description: string; callbackUrl: string }) {
+    const authority = `FAKE-${newId()}`
+    this.authorities.set(authority, { amountRial: input.amountRial, paid: false, refunded: false })
     return {
       authority,
-      paymentUrl: checkoutUrl,
+      paymentUrl: this.checkoutUrlFor({
+        authority,
+        amountRial: input.amountRial,
+        callbackUrl: input.callbackUrl,
+      }),
     }
   }
 
@@ -137,6 +142,10 @@ export class ZarinpalGateway implements PaymentGateway {
 
   private get startPayBase(): string {
     return this.sandbox ? SANDBOX_STARTPAY_BASE : LIVE_STARTPAY_BASE
+  }
+
+  checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string {
+    return `${this.startPayBase}${input.authority}`
   }
 
   async requestPayment(input: {

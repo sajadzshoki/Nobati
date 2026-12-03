@@ -9,7 +9,7 @@ import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
 import availabilityConfig from '#config/availability'
 import bookingConfig from '#config/booking'
-import { toBusinessDto, toCategoryDto } from '#transformers/domain_transformers'
+import { toOwnedBusinessDto, toCategoryDto } from '#transformers/domain_transformers'
 import { assertOwnedBusiness } from '#services/owner/owner_access'
 
 type OwnerBusinessMetrics = {
@@ -55,7 +55,7 @@ export default class OwnerService {
 
     return {
       businessId: business.id,
-      business: toBusinessDto(business),
+      business: toOwnedBusinessDto(business),
       category: category ? toCategoryDto(category) : null,
       metrics,
       today: todayItems,
@@ -153,7 +153,7 @@ export default class OwnerService {
     const today = await this.todayBookings(business, now)
     const upcoming = await this.upcomingBookings(business, now)
     return {
-      business: toBusinessDto(business),
+      business: toOwnedBusinessDto(business),
       category: categories.has(business.categoryId)
         ? toCategoryDto(categories.get(business.categoryId)!)
         : null,

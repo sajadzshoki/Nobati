@@ -33,17 +33,29 @@ export default class PaymentService {
     idempotencyKey: string,
     options?: { returnClient?: 'web' | 'native' }
   ) {
-    const existing = await Payment.findBy('idempotency_key', idempotencyKey)
+    const existing = await Payment.query()
+      .where('user_id', userId)
+      .where('idempotency_key', idempotencyKey)
+      .first()
     if (existing) {
+      if (existing.bookingId !== bookingId) {
+        throw AppException.conflict(
+          'IDEMPOTENCY_CONFLICT',
+          'کلید ایدمپوتنسی قبلاً برای نوبت دیگری استفاده شده است.'
+        )
+      }
       return this.toDto(existing, await this.paymentUrlFor(existing))
     }
 
     const booking = await Booking.find(bookingId)
-    if (!booking || booking.customerId !== userId) {
-      throw AppException.notFound('نوبت برای پرداخت پیدا نشد.')
-    }
-    if (booking.paymentStatus === 'paid') {
-      throw AppException.conflict('ALREADY_PAID', 'این نوبت قبلاً پرداخت شده است.')
+    this.assertBookingPayable(booking, userId)
+
+    const active = await Payment.query()
+      .where('booking_id', booking.id)
+      .whereIn('status', ['initiated', 'redirecting'])
+      .first()
+    if (active) {
+      return this.toDto(active, await this.paymentUrlFor(active))
     }
 
     const returnClient = options?.returnClient === 'native' ? 'native' : 'web'
@@ -60,13 +72,41 @@ export default class PaymentService {
     })
 
     const payment = await db.transaction(async (trx) => {
+      const lockedBooking = await Booking.query({ client: trx })
+        .where('id', bookingId)
+        .forUpdate()
+        .first()
+      this.assertBookingPayable(lockedBooking, userId)
+
+      const raceIdem = await Payment.query({ client: trx })
+        .where('user_id', userId)
+        .where('idempotency_key', idempotencyKey)
+        .first()
+      if (raceIdem) {
+        if (raceIdem.bookingId !== bookingId) {
+          throw AppException.conflict(
+            'IDEMPOTENCY_CONFLICT',
+            'کلید ایدمپوتنسی قبلاً برای نوبت دیگری استفاده شده است.'
+          )
+        }
+        return raceIdem
+      }
+
+      const raceActive = await Payment.query({ client: trx })
+        .where('booking_id', lockedBooking.id)
+        .whereIn('status', ['initiated', 'redirecting'])
+        .first()
+      if (raceActive) {
+        return raceActive
+      }
+
       const row = await Payment.create(
         {
           id: newId(),
-          bookingId: booking.id,
+          bookingId: lockedBooking.id,
           userId,
-          amountToman,
-          amountRial,
+          amountToman: lockedBooking.priceToman,
+          amountRial: lockedBooking.priceToman * 10,
           authority: requested.authority,
           refId: null,
           status: 'redirecting',
@@ -74,7 +114,7 @@ export default class PaymentService {
           idempotencyKey,
           paidAt: null,
           expiresAt:
-            booking.holdExpiresAt ??
+            lockedBooking.holdExpiresAt ??
             DateTime.now().plus({ minutes: bookingConfig.pendingHoldMinutes }),
           metadata: { returnClient },
         },
@@ -90,13 +130,33 @@ export default class PaymentService {
         },
         { client: trx }
       )
-      booking.useTransaction(trx)
-      booking.paymentStatus = 'pending'
-      await booking.save()
+      lockedBooking.paymentStatus = 'pending'
+      await lockedBooking.save()
       return row
     })
 
-    return this.toDto(payment, requested.paymentUrl)
+    return this.toDto(payment, await this.paymentUrlFor(payment))
+  }
+
+  private assertBookingPayable(
+    booking: Booking | null,
+    userId: string
+  ): asserts booking is Booking {
+    if (!booking || booking.customerId !== userId) {
+      throw AppException.notFound('نوبت برای پرداخت پیدا نشد.')
+    }
+    if (booking.paymentStatus === 'paid') {
+      throw AppException.conflict('ALREADY_PAID', 'این نوبت قبلاً پرداخت شده است.')
+    }
+    if (booking.status !== 'pending' || booking.paymentStatus !== 'pending') {
+      throw AppException.conflict('INVALID_STATUS', 'این نوبت در وضعیت قابل پرداخت نیست.')
+    }
+    if (booking.holdExpiresAt && booking.holdExpiresAt < DateTime.now()) {
+      throw AppException.conflict('HOLD_EXPIRED', 'مهلت پرداخت این نوبت تمام شده است.')
+    }
+    if (booking.priceToman <= 0) {
+      throw AppException.validation('مبلغ نوبت برای پرداخت آنلاین نامعتبر است.', 'bookingId')
+    }
   }
 
   /**
@@ -362,10 +422,17 @@ export default class PaymentService {
     return this.toDto(payment)
   }
 
-  private async paymentUrlFor(payment: Payment) {
+  private async paymentUrlFor(payment: Payment): Promise<string | undefined> {
+    if (payment.status !== 'initiated' && payment.status !== 'redirecting') {
+      return undefined
+    }
     const callbackUrl =
       env.get('ZARINPAL_CALLBACK_URL') || 'http://127.0.0.1:3333/payments/zarinpal/callback'
-    return `${callbackUrl}?Authority=${payment.authority}&Status=OK`
+    return getPaymentGateway().checkoutUrlFor({
+      authority: payment.authority,
+      amountRial: payment.amountRial,
+      callbackUrl,
+    })
   }
 
   private toDto(payment: Payment, paymentUrl?: string) {

@@ -63,40 +63,53 @@ export default class AuthService {
       throw AppException.validation('کد تأیید را وارد کنید.', 'code')
     }
 
-    const challenge = await OtpChallenge.query().where('request_id', requestId).first()
-    if (!challenge || challenge.phone !== phone) {
-      throw AppException.validation('کد تأیید نامعتبر است.', 'code')
-    }
-    if (challenge.consumedAt) {
-      throw AppException.validation('این کد قبلاً استفاده شده است.', 'code')
-    }
-    if (challenge.expiresAt < DateTime.now()) {
-      throw AppException.validation('کد تأیید منقضی شده است.', 'code')
-    }
-    if (challenge.attempts >= challenge.maxAttempts) {
-      throw AppException.validation('تعداد تلاش‌ها بیش از حد مجاز است.', 'code')
-    }
+    const verifyResult = await db.transaction(async (trx) => {
+      const challenge = await OtpChallenge.query({ client: trx })
+        .where('request_id', requestId)
+        .forUpdate()
+        .first()
+      if (!challenge || challenge.phone !== phone) {
+        return { ok: false as const, message: 'کد تأیید نامعتبر است.' }
+      }
+      if (challenge.consumedAt) {
+        return { ok: false as const, message: 'این کد قبلاً استفاده شده است.' }
+      }
+      if (challenge.expiresAt < DateTime.now()) {
+        return { ok: false as const, message: 'کد تأیید منقضی شده است.' }
+      }
+      if (challenge.attempts >= challenge.maxAttempts) {
+        return { ok: false as const, message: 'تعداد تلاش‌ها بیش از حد مجاز است.' }
+      }
 
-    const expected = hashOtpCode(code.trim(), this.pepper())
-    if (!safeEqualHex(expected, challenge.codeHash)) {
-      challenge.attempts += 1
+      const expected = hashOtpCode(code.trim(), this.pepper())
+      if (!safeEqualHex(expected, challenge.codeHash)) {
+        challenge.attempts += 1
+        await challenge.save()
+        return { ok: false as const, message: 'کد تأیید نادرست است.' }
+      }
+
+      challenge.consumedAt = DateTime.now()
       await challenge.save()
-      throw AppException.validation('کد تأیید نادرست است.', 'code')
-    }
 
-    challenge.consumedAt = DateTime.now()
-    await challenge.save()
+      const user = await User.firstOrCreate(
+        { phone },
+        {
+          id: newId(),
+          phone,
+          firstName: null,
+          lastName: null,
+          avatarUrl: null,
+        },
+        { client: trx }
+      )
 
-    let user = await User.findBy('phone', phone)
-    if (!user) {
-      user = await User.create({
-        id: newId(),
-        phone,
-        firstName: null,
-        lastName: null,
-        avatarUrl: null,
-      })
+      return { ok: true as const, user }
+    })
+
+    if (!verifyResult.ok) {
+      throw AppException.validation(verifyResult.message, 'code')
     }
+    const user = verifyResult.user
 
     const token = await User.accessTokens.create(user, ['*'], {
       expiresIn: authPolicy.accessTokenExpiresIn,

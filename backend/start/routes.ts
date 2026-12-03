@@ -49,8 +49,12 @@ router.get('/businesses/:id/employees', [BusinessesController, 'employees'])
 router.get('/businesses/:id/availability', [BusinessesController, 'availability'])
 router.get('/businesses/:id/availability/range', [BusinessesController, 'availabilityRange'])
 router.get('/businesses/:id/slots', [BusinessesController, 'slots'])
-router.get('/services/:id/history-snapshot', [HistoryController, 'serviceSnapshot'])
-router.get('/employees/:id/history-snapshot', [HistoryController, 'employeeSnapshot'])
+router
+  .get('/services/:id/history-snapshot', [HistoryController, 'serviceSnapshot'])
+  .use(middleware.auth())
+router
+  .get('/employees/:id/history-snapshot', [HistoryController, 'employeeSnapshot'])
+  .use(middleware.auth())
 
 router
   .group(() => {
