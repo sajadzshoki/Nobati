@@ -1,0 +1,261 @@
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import Business from '#models/business'
+import AdminAuditEvent from '#models/admin_audit_event'
+import Payment from '#models/payment'
+import PaymentRefundAction from '#models/payment_refund_action'
+import Booking from '#models/booking'
+import { newId } from '#utils/id'
+import AppException from '#exceptions/app_exception'
+import { getPaymentGateway } from '#services/payments/zarinpal_gateway'
+import { toBusinessDto } from '#transformers/domain_transformers'
+
+export type ReviewDecision = 'approve' | 'reject'
+
+export default class AdminService {
+  async listBusinessesForReview(
+    status: 'pending_review' | 'suspended' | 'active' = 'pending_review'
+  ) {
+    const rows = await Business.query()
+      .where('status', status)
+      .whereNull('deleted_at')
+      .orderBy('created_at', 'asc')
+      .limit(100)
+    return rows.map((b) => toBusinessDto(b))
+  }
+
+  async reviewBusiness(
+    actorUserId: string,
+    businessId: string,
+    decision: ReviewDecision,
+    note?: string
+  ) {
+    const business = await Business.query().where('id', businessId).whereNull('deleted_at').first()
+    if (!business) throw AppException.notFound('کسب‌وکار پیدا نشد.')
+
+    if (decision === 'approve') {
+      if (business.status === 'active') {
+        return toBusinessDto(business)
+      }
+      if (business.status !== 'pending_review' && business.status !== 'suspended') {
+        throw AppException.conflict('INVALID_STATUS', 'این کسب‌وکار قابل تأیید نیست.')
+      }
+      const previousStatus = business.status
+      business.status = 'active'
+      business.isVerified = true
+      await business.save()
+      await AdminAuditEvent.create({
+        id: newId(),
+        actorUserId,
+        action: 'business.approve',
+        targetType: 'business',
+        targetId: business.id,
+        payload: { note: note ?? null, previousStatus, nextStatus: 'active' },
+      })
+      return toBusinessDto(business)
+    }
+
+    if (business.status === 'suspended') {
+      return toBusinessDto(business)
+    }
+    const previousStatus = business.status
+    business.status = 'suspended'
+    business.isVerified = false
+    await business.save()
+    await AdminAuditEvent.create({
+      id: newId(),
+      actorUserId,
+      action: 'business.reject',
+      targetType: 'business',
+      targetId: business.id,
+      payload: { note: note ?? null, previousStatus, nextStatus: 'suspended' },
+    })
+    return toBusinessDto(business)
+  }
+
+  async listNeedsRefundPayments() {
+    const rows = await Payment.query()
+      .where('status', 'needs_refund')
+      .orderBy('paid_at', 'asc')
+      .limit(100)
+    return Promise.all(rows.map((p) => this.paymentOpsDto(p)))
+  }
+
+  async getPaymentOps(paymentId: string) {
+    const payment = await Payment.find(paymentId)
+    if (!payment) throw AppException.notFound('پرداخت پیدا نشد.')
+    return this.paymentOpsDto(payment)
+  }
+
+  /**
+   * Attempt a gateway refund. Payment status becomes `refunded` only when
+   * the gateway returns ok. Failures are recorded as actions without changing
+   * status away from `needs_refund`.
+   */
+  async attemptRefund(actorUserId: string, paymentId: string, note?: string) {
+    const payment = await Payment.find(paymentId)
+    if (!payment) throw AppException.notFound('پرداخت پیدا نشد.')
+    if (payment.status === 'refunded') {
+      return this.paymentOpsDto(payment)
+    }
+    if (payment.status !== 'needs_refund' && payment.status !== 'paid') {
+      throw AppException.conflict(
+        'INVALID_STATUS',
+        'فقط پرداخت‌های موفق یا نیازمند استرداد قابل استردادند.'
+      )
+    }
+
+    await PaymentRefundAction.create({
+      id: newId(),
+      paymentId: payment.id,
+      actorUserId,
+      actionType: 'refund_attempt',
+      note: note ?? null,
+      gatewayPayload: null,
+    })
+
+    const gateway = getPaymentGateway()
+    const result = await gateway.refundPayment({
+      authority: payment.authority,
+      amountRial: payment.amountRial,
+      refId: payment.refId,
+    })
+
+    if (!result.ok) {
+      await PaymentRefundAction.create({
+        id: newId(),
+        paymentId: payment.id,
+        actorUserId,
+        actionType: 'gateway_failure',
+        note: note ?? null,
+        gatewayPayload: result.raw ?? { ok: false },
+      })
+      await AdminAuditEvent.create({
+        id: newId(),
+        actorUserId,
+        action: 'payment.refund_failed',
+        targetType: 'payment',
+        targetId: payment.id,
+        payload: { note: note ?? null, gateway: result.raw ?? null },
+      })
+      throw AppException.conflict(
+        'REFUND_GATEWAY_FAILED',
+        'درگاه استرداد را تأیید نکرد؛ وضعیت پرداخت تغییر نکرد.'
+      )
+    }
+
+    await db.transaction(async (trx) => {
+      const locked = await Payment.query({ client: trx })
+        .where('id', payment.id)
+        .forUpdate()
+        .firstOrFail()
+      if (locked.status === 'refunded') return
+      locked.status = 'refunded'
+      locked.metadata = {
+        ...((locked.metadata as object) ?? {}),
+        refundRef: result.refundRef ?? null,
+        refundedAt: DateTime.now().toISO(),
+        refundedBy: actorUserId,
+      }
+      await locked.save()
+
+      const booking = await Booking.find(locked.bookingId, { client: trx })
+      if (booking && booking.paymentStatus !== 'refunded') {
+        booking.paymentStatus = 'refunded'
+        await booking.save()
+      }
+
+      await PaymentRefundAction.create(
+        {
+          id: newId(),
+          paymentId: locked.id,
+          actorUserId,
+          actionType: 'gateway_success',
+          note: note ?? null,
+          gatewayPayload: { refundRef: result.refundRef ?? null, ...(result.raw ?? {}) },
+        },
+        { client: trx }
+      )
+      await AdminAuditEvent.create(
+        {
+          id: newId(),
+          actorUserId,
+          action: 'payment.refunded',
+          targetType: 'payment',
+          targetId: locked.id,
+          payload: { note: note ?? null, refundRef: result.refundRef ?? null },
+        },
+        { client: trx }
+      )
+    })
+
+    await payment.refresh()
+    return this.paymentOpsDto(payment)
+  }
+
+  /** Ops note only — never marks payment refunded. */
+  async addRefundNote(actorUserId: string, paymentId: string, note: string) {
+    const payment = await Payment.find(paymentId)
+    if (!payment) throw AppException.notFound('پرداخت پیدا نشد.')
+    if (!note.trim()) throw AppException.validation('یادداشت الزامی است.', 'note')
+
+    await PaymentRefundAction.create({
+      id: newId(),
+      paymentId: payment.id,
+      actorUserId,
+      actionType: 'note',
+      note: note.trim().slice(0, 500),
+      gatewayPayload: null,
+    })
+    await AdminAuditEvent.create({
+      id: newId(),
+      actorUserId,
+      action: 'payment.refund_note',
+      targetType: 'payment',
+      targetId: payment.id,
+      payload: { note: note.trim().slice(0, 500) },
+    })
+    return this.paymentOpsDto(payment)
+  }
+
+  async listAudit(targetType?: string, targetId?: string) {
+    const q = AdminAuditEvent.query().orderBy('created_at', 'desc').limit(100)
+    if (targetType) q.where('target_type', targetType)
+    if (targetId) q.where('target_id', targetId)
+    const rows = await q
+    return rows.map((e) => ({
+      id: e.id,
+      actorUserId: e.actorUserId,
+      action: e.action,
+      targetType: e.targetType,
+      targetId: e.targetId,
+      payload: e.payload,
+      createdAt: e.createdAt.toISO(),
+    }))
+  }
+
+  private async paymentOpsDto(payment: Payment) {
+    const actions = await PaymentRefundAction.query()
+      .where('payment_id', payment.id)
+      .orderBy('created_at', 'asc')
+    return {
+      id: payment.id,
+      bookingId: payment.bookingId,
+      userId: payment.userId,
+      amount: payment.amountToman,
+      status: payment.status,
+      authority: payment.authority,
+      refId: payment.refId,
+      paidAt: payment.paidAt?.toISO() ?? null,
+      metadata: payment.metadata,
+      actions: actions.map((a) => ({
+        id: a.id,
+        actionType: a.actionType,
+        note: a.note,
+        gatewayPayload: a.gatewayPayload,
+        actorUserId: a.actorUserId,
+        createdAt: a.createdAt.toISO(),
+      })),
+    }
+  }
+}

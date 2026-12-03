@@ -1,0 +1,25 @@
+import env from '#start/env'
+import app from '@adonisjs/core/services/app'
+import { FakeSmsProvider, KavenegarSmsProvider, type SmsProvider } from '#services/sms/sms_provider'
+
+let sharedFake: FakeSmsProvider | null = null
+
+export function getSmsProvider(): SmsProvider {
+  if (app.inTest || env.get('SMS_DRIVER') === 'fake' || !env.get('KAVENEGAR_API_KEY')) {
+    sharedFake ??= new FakeSmsProvider()
+    return sharedFake
+  }
+  return new KavenegarSmsProvider(
+    env.get('KAVENEGAR_API_KEY')!,
+    env.get('KAVENEGAR_SENDER') ?? '',
+    env.get('KAVENEGAR_TEMPLATE')
+  )
+}
+
+export function getFakeSmsProvider(): FakeSmsProvider {
+  const provider = getSmsProvider()
+  if (!(provider instanceof FakeSmsProvider)) {
+    throw new Error('Fake SMS provider is not active')
+  }
+  return provider
+}
