@@ -20,10 +20,10 @@ const OwnerServicesController = () => import('#controllers/owner_services_contro
 const OwnerEmployeesController = () => import('#controllers/owner_employees_controller')
 const OwnerAvailabilityController = () => import('#controllers/owner_availability_controller')
 const MediaController = () => import('#controllers/media_controller')
-const AdminController = () => import('#controllers/admin_controller')
 const EmployeeInvitesController = () => import('#controllers/employee_invites_controller')
 const EmployeeWorkspaceController = () => import('#controllers/employee_workspace_controller')
 const AnalyticsController = () => import('#controllers/analytics_controller')
+import { registerAdminRoutes } from '#start/routes/admin'
 
 router.get('/health', [HealthController, 'handle'])
 
@@ -185,28 +185,5 @@ router
 /** Client-side sanitized activity ingestion (allowlisted + rate-limited). */
 router.post('/analytics/events', [AnalyticsController, 'store']).use(middleware.auth())
 
-/** System admin only — never conflated with business ownership. */
-router
-  .group(() => {
-    router
-      .get('/businesses', [AdminController, 'listBusinesses'])
-      .use(middleware.systemAdmin({ roles: ['ops_support', 'moderator'] }))
-    router
-      .post('/businesses/:id/review', [AdminController, 'reviewBusiness'])
-      .use(middleware.systemAdmin({ roles: ['ops_support', 'moderator'] }))
-    router
-      .get('/payments/needs-refund', [AdminController, 'listNeedsRefund'])
-      .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
-    router
-      .get('/payments/:id', [AdminController, 'showPayment'])
-      .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
-    router
-      .post('/payments/:id/refund', [AdminController, 'attemptRefund'])
-      .use(middleware.systemAdmin({ roles: ['finance_ops'] }))
-    router
-      .post('/payments/:id/notes', [AdminController, 'addRefundNote'])
-      .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
-    router.get('/audit', [AdminController, 'listAudit'])
-  })
-  .prefix('/admin')
-  .use([middleware.auth(), middleware.systemAdmin()])
+/** Centralized System Admin API — never conflated with business ownership. */
+registerAdminRoutes()

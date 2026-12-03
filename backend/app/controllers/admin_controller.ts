@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import AdminService from '#services/admin/admin_service'
 import type { AuditRequestContext } from '#services/admin/audit_logger'
-import { adminListQueryValidator } from '#utils/pagination'
+import { adminListQueryValidator, MAX_PER_PAGE } from '#utils/pagination'
 
 const reviewValidator = vine.compile(
   vine.object({
@@ -23,6 +23,20 @@ const refundAttemptValidator = vine.compile(
   })
 )
 
+const auditQueryValidator = vine.compile(
+  vine.object({
+    page: vine.number().min(1).optional(),
+    perPage: vine.number().min(1).max(MAX_PER_PAGE).optional(),
+    q: vine.string().trim().maxLength(120).optional(),
+    actorUserId: vine.string().trim().maxLength(64).optional(),
+    action: vine.string().trim().maxLength(64).optional(),
+    targetType: vine.string().trim().maxLength(64).optional(),
+    targetId: vine.string().trim().maxLength(64).optional(),
+    dateFrom: vine.string().trim().maxLength(25).optional(),
+    dateTo: vine.string().trim().maxLength(25).optional(),
+  })
+)
+
 function auditCtx(request: HttpContext['request']): AuditRequestContext {
   return {
     actorIp: request.ip(),
@@ -32,6 +46,10 @@ function auditCtx(request: HttpContext['request']): AuditRequestContext {
 }
 
 export default class AdminController {
+  async overview({ response }: HttpContext) {
+    return response.ok(await new AdminService().getOverview())
+  }
+
   async listBusinesses({ request, response }: HttpContext) {
     const status =
       (request.input('status') as 'pending_review' | 'suspended' | 'active') || 'pending_review'
@@ -80,19 +98,18 @@ export default class AdminController {
   }
 
   async listAudit({ request, response }: HttpContext) {
-    if (request.input('page') || request.input('perPage')) {
-      const query = await request.validateUsing(adminListQueryValidator)
-      return response.ok(
-        await new AdminService().listAuditPaginated({
-          targetType: request.input('targetType'),
-          targetId: request.input('targetId'),
-          page: query.page,
-          perPage: query.perPage,
-        })
-      )
+    const query = await request.validateUsing(auditQueryValidator)
+    if (
+      request.input('page') ||
+      request.input('perPage') ||
+      query.actorUserId ||
+      query.action ||
+      query.dateFrom ||
+      query.dateTo ||
+      query.q
+    ) {
+      return response.ok(await new AdminService().listAuditPaginated(query))
     }
-    return response.ok(
-      await new AdminService().listAudit(request.input('targetType'), request.input('targetId'))
-    )
+    return response.ok(await new AdminService().listAudit(query.targetType, query.targetId))
   }
 }

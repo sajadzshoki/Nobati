@@ -14,7 +14,10 @@ import { haversineKm, parseLatLng } from '#utils/geo'
 
 export default class BusinessDiscoveryService {
   async listCategories() {
-    const rows = await BusinessCategory.query().orderBy('sort_order', 'asc')
+    const rows = await BusinessCategory.query()
+      .where('is_active', true)
+      .whereNull('deleted_at')
+      .orderBy('sort_order', 'asc')
     return rows.map(toCategoryDto)
   }
 

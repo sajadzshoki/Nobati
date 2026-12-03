@@ -67,7 +67,8 @@ export const DEV_USERS: Record<string, AppUser> = {
       // — سناریوی «صاحب چند کسب‌وکار» که فاز ۸ حول آن ساخته شد
       { kind: 'owner', businessId: 'biz_narenj' },
       { kind: 'owner', businessId: 'biz_ayeneh' },
-      { kind: 'employee', businessId: 'biz_pars', employeeId: 'emp_sara_pars' }
+      { kind: 'employee', businessId: 'biz_pars', employeeId: 'emp_sara_pars' },
+      { kind: 'admin', role: 'super_admin' }
     ],
     createdAt: '2025-11-02T08:30:00.000Z'
   }

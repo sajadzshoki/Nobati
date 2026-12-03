@@ -5,6 +5,8 @@ import AdminAuditEvent from '#models/admin_audit_event'
 import Payment from '#models/payment'
 import PaymentRefundAction from '#models/payment_refund_action'
 import Booking from '#models/booking'
+import User from '#models/user'
+import Employee from '#models/employee'
 import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
 import { getPaymentGateway } from '#services/payments/zarinpal_gateway'
@@ -254,6 +256,63 @@ export default class AdminService {
     return this.paymentOpsDto(payment)
   }
 
+  async getOverview() {
+    const [
+      usersTotal,
+      usersActive,
+      businessesTotal,
+      businessesActive,
+      businessesPending,
+      employeesTotal,
+      bookingsTotal,
+      bookingsPending,
+      paymentsPaid,
+      paymentsNeedsRefund,
+      pendingBusinesses,
+      needsRefundPayments,
+    ] = await Promise.all([
+      User.query().whereNull('deleted_at').count('* as total'),
+      User.query().whereNull('deleted_at').where('status', 'active').count('* as total'),
+      Business.query().whereNull('deleted_at').count('* as total'),
+      Business.query().whereNull('deleted_at').where('status', 'active').count('* as total'),
+      Business.query()
+        .whereNull('deleted_at')
+        .where('status', 'pending_review')
+        .count('* as total'),
+      Employee.query().whereNull('deleted_at').count('* as total'),
+      Booking.query().count('* as total'),
+      Booking.query().where('status', 'pending').count('* as total'),
+      Payment.query().where('status', 'paid').count('* as total'),
+      Payment.query().where('status', 'needs_refund').count('* as total'),
+      Business.query()
+        .whereNull('deleted_at')
+        .where('status', 'pending_review')
+        .orderBy('created_at', 'asc')
+        .limit(5),
+      Payment.query().where('status', 'needs_refund').orderBy('paid_at', 'asc').limit(5),
+    ])
+
+    const num = (rows: { $extras: Record<string, unknown> }[]) =>
+      Number(rows[0]?.$extras.total ?? rows[0]?.$extras.count ?? 0)
+
+    return {
+      kpis: {
+        usersTotal: num(usersTotal),
+        usersActive: num(usersActive),
+        businessesTotal: num(businessesTotal),
+        businessesActive: num(businessesActive),
+        businessesPending: num(businessesPending),
+        employeesTotal: num(employeesTotal),
+        bookingsTotal: num(bookingsTotal),
+        bookingsPending: num(bookingsPending),
+        paymentsPaid: num(paymentsPaid),
+        paymentsNeedsRefund: num(paymentsNeedsRefund),
+      },
+      pendingBusinesses: pendingBusinesses.map((b) => toOwnedBusinessDto(b)),
+      needsRefundPayments: await Promise.all(needsRefundPayments.map((p) => this.paymentOpsDto(p))),
+    }
+  }
+
   async listAudit(targetType?: string, targetId?: string) {
     const q = AdminAuditEvent.query().orderBy('created_at', 'desc').limit(100)
     if (targetType) q.where('target_type', targetType)
@@ -263,11 +322,39 @@ export default class AdminService {
   }
 
   async listAuditPaginated(
-    filters: { targetType?: string; targetId?: string } & PaginationInput = {}
+    filters: {
+      actorUserId?: string
+      action?: string
+      targetType?: string
+      targetId?: string
+      dateFrom?: string
+      dateTo?: string
+      q?: string
+    } & PaginationInput = {}
   ) {
     const q = AdminAuditEvent.query().orderBy('created_at', 'desc')
+    if (filters.actorUserId) q.where('actor_user_id', filters.actorUserId)
+    if (filters.action) q.whereILike('action', `%${filters.action}%`)
     if (filters.targetType) q.where('target_type', filters.targetType)
     if (filters.targetId) q.where('target_id', filters.targetId)
+    if (filters.dateFrom) {
+      const dt = DateTime.fromISO(filters.dateFrom, { zone: 'Asia/Tehran' })
+      if (dt.isValid) q.where('created_at', '>=', dt.startOf('day').toUTC().toISO()!)
+    }
+    if (filters.dateTo) {
+      const dt = DateTime.fromISO(filters.dateTo, { zone: 'Asia/Tehran' })
+      if (dt.isValid) q.where('created_at', '<=', dt.endOf('day').toUTC().toISO()!)
+    }
+    if (filters.q?.trim()) {
+      const needle = `%${filters.q.trim()}%`
+      q.where((sub) => {
+        sub
+          .whereILike('action', needle)
+          .orWhereILike('target_type', needle)
+          .orWhereILike('target_id', needle)
+          .orWhereILike('actor_user_id', needle)
+      })
+    }
     return paginateQuery(q, filters, (e) => this.serializeAuditEvent(e))
   }
 

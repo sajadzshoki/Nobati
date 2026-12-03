@@ -1,0 +1,830 @@
+import type { EntityId } from '~/types/common'
+import type {
+  AdminAuditItem,
+  AdminBookingDetail,
+  AdminBookingItem,
+  AdminBusinessDetail,
+  AdminBusinessItem,
+  AdminBusinessScheduleView,
+  AdminCategoryItem,
+  AdminEmployeeDetail,
+  AdminEmployeeItem,
+  AdminOverview,
+  AdminPaginated,
+  AdminPaymentItem,
+  AdminPaymentOpsDetail,
+  AdminProfessionItem,
+  AdminServiceItem,
+  AdminUserActivityItem,
+  AdminUserDetail,
+  AdminUserItem,
+  AdminUserStatus
+} from '~/types/admin'
+import type { BusinessStatus } from '~/types/business'
+import type { EmployeeStatus } from '~/types/employee'
+import type { AuthService } from '~/services/auth/auth-service'
+import type { AdminService } from './admin-service'
+import { DEV_USERS } from '~/services/mocks/users'
+import {
+  MOCK_BUSINESSES,
+  MOCK_CATEGORIES,
+  MOCK_EMPLOYEES,
+  MOCK_SERVICES,
+  MOCK_SCHEDULES
+} from '~/services/mocks/businesses'
+import { allMockBookings } from '~/services/mocks/bookings'
+import { buildScheduleSummary } from '~/utils/schedule-summary'
+import { MOCK_CUSTOMERS, mockCustomerName } from '~/services/mocks/customers'
+import type { UserCapability } from '~/types/user'
+
+function paginate<T>(items: T[], page = 1, perPage = 25): AdminPaginated<T> {
+  const safePage = Math.max(1, Number(page) || 1)
+  const safePerPage = Math.min(100, Math.max(1, Number(perPage) || 25))
+  const total = items.length
+  const lastPage = Math.max(1, Math.ceil(total / safePerPage))
+  const start = (safePage - 1) * safePerPage
+  return {
+    items: items.slice(start, start + safePerPage),
+    meta: { total, page: safePage, perPage: safePerPage, lastPage }
+  }
+}
+
+export class MockAdminService implements AdminService {
+  private users: AdminUserItem[]
+  private businesses: AdminBusinessItem[]
+  private employees: AdminEmployeeItem[]
+  private categories: AdminCategoryItem[]
+  private professions: AdminProfessionItem[]
+  private services: AdminServiceItem[]
+  private bookings: AdminBookingItem[]
+  private payments: AdminPaymentItem[]
+  private audit: AdminAuditItem[] = []
+
+  constructor(private readonly auth: AuthService) {
+    const devUsers: AdminUserItem[] = Object.values(DEV_USERS).map((u, idx) => {
+      const adminCap = u.capabilities.find(
+        (c): c is Extract<UserCapability, { kind: 'admin' }> => c.kind === 'admin'
+      )
+      return {
+        id: u.id,
+        registrationSeq: idx + 1,
+        phone: u.phone,
+        email: null,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        fullName: `${u.firstName} ${u.lastName}`.trim(),
+        avatarUrl: u.avatarUrl ?? null,
+        status: 'active' as AdminUserStatus,
+        statusReason: null,
+        suspendedAt: null,
+        lastLoginAt: new Date().toISOString(),
+        marketingOptIn: idx % 2 === 0,
+        marketingConsentAt: null,
+        isSystemAdmin: Boolean(adminCap),
+        adminRole: adminCap?.role ?? null,
+        createdAt: u.createdAt,
+        deletedAt: null
+      }
+    })
+    const custUsers: AdminUserItem[] = Object.entries(MOCK_CUSTOMERS).map(([id, c], idx) => ({
+      id,
+      registrationSeq: devUsers.length + idx + 1,
+      phone: `0912000010${idx}`,
+      email: null,
+      firstName: c.firstName,
+      lastName: c.lastName,
+      fullName: `${c.firstName} ${c.lastName}`,
+      avatarUrl: null,
+      status: 'active',
+      statusReason: null,
+      suspendedAt: null,
+      lastLoginAt: null,
+      marketingOptIn: false,
+      marketingConsentAt: null,
+      isSystemAdmin: false,
+      adminRole: null,
+      createdAt: '2026-01-15T10:00:00.000Z',
+      deletedAt: null
+    }))
+    this.users = [...devUsers, ...custUsers]
+
+    const catMap = new Map(MOCK_CATEGORIES.map((c) => [c.id, c.name]))
+    this.businesses = MOCK_BUSINESSES.map((b) => ({
+      id: b.id,
+      slug: b.slug,
+      name: b.name,
+      categoryId: b.categoryId,
+      categoryName: catMap.get(b.categoryId) ?? null,
+      description: b.description,
+      phone: b.phone ?? null,
+      address: { city: b.address.city, district: b.address.district, street: b.address.street ?? null },
+      status: b.status,
+      isVerified: b.isVerified,
+      isFeatured: false,
+      isPopular: false,
+      ownerUserId: 'usr_dev_sara',
+      ownerName: 'سارا محمدی',
+      ownerPhone: '09123456789',
+      timezone: 'Asia/Tehran',
+      concurrentCapacity: 2,
+      paymentMode: b.paymentMode ?? 'at_venue',
+      cancelMinMinutesBeforeStart: 120,
+      createdAt: b.createdAt
+    }))
+
+    const bizMap = new Map(this.businesses.map((b) => [b.id, b.name]))
+    this.employees = MOCK_EMPLOYEES.map((e) => ({
+      id: e.id,
+      businessId: e.businessId,
+      businessName: bizMap.get(e.businessId) ?? 'کسب‌وکار',
+      userId: e.id === 'emp_sara_pars' ? 'usr_dev_sara' : null,
+      firstName: e.firstName,
+      lastName: e.lastName,
+      displayName: `${e.firstName} ${e.lastName}`.trim(),
+      title: e.title ?? null,
+      phone: e.phone ?? null,
+      status: e.status,
+      serviceCount: e.serviceIds.length,
+      createdAt: '2026-01-10T08:00:00.000Z'
+    }))
+
+    this.categories = MOCK_CATEGORIES.map((c, idx) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      icon: c.icon,
+      sortOrder: idx,
+      parentId: null,
+      parentName: null,
+      isActive: true,
+      imageUrl: null,
+      businessCount: this.businesses.filter((b) => b.categoryId === c.id).length,
+      childrenCount: 0,
+      professionIds: []
+    }))
+
+    this.professions = [
+      {
+        id: 'prof_hair',
+        slug: 'hair-stylist',
+        name: 'آرایشگر مو',
+        description: 'متخصص کوتاهی، رنگ و لایت و کراتینه',
+        isActive: true,
+        sortOrder: 0,
+        categoryIds: ['cat_beauty'],
+        categoryNames: ['زیبایی و آرایش']
+      },
+      {
+        id: 'prof_derma',
+        slug: 'dermatologist',
+        name: 'پزشک پوست و زیبایی',
+        description: 'خدمات تخصصی پوست و لیزر',
+        isActive: true,
+        sortOrder: 1,
+        categoryIds: ['cat_health', 'cat_beauty'],
+        categoryNames: ['پزشکی و درمان', 'زیبایی و آرایش']
+      }
+    ]
+
+    this.services = MOCK_SERVICES.map((s) => ({
+      id: s.id,
+      businessId: s.businessId,
+      businessName: bizMap.get(s.businessId) ?? 'کسب‌وکار',
+      name: s.name,
+      description: s.description ?? '',
+      durationMinutes: s.durationMinutes,
+      price: s.price,
+      status: s.status,
+      paymentMode: 'inherit',
+      employeeCount: 2,
+      createdAt: '2026-01-10T08:00:00.000Z'
+    }))
+
+    const svcMap = new Map(this.services.map((s) => [s.id, s.name]))
+    const empMap = new Map(this.employees.map((e) => [e.id, e.displayName]))
+    this.bookings = allMockBookings().map((b) => ({
+      id: b.id,
+      customerId: b.customerId,
+      customerName: mockCustomerName(b.customerId),
+      customerPhone: '09123456789',
+      businessId: b.businessId,
+      businessName: bizMap.get(b.businessId) ?? 'کسب‌وکار',
+      serviceId: b.serviceId,
+      serviceName: svcMap.get(b.serviceId) ?? 'خدمت',
+      employeeId: b.employeeId ?? null,
+      employeeName: b.employeeId ? (empMap.get(b.employeeId) ?? null) : null,
+      resourceKey: b.employeeId ? `emp:${b.employeeId}` : 'biz',
+      start: b.start,
+      end: b.end,
+      status: b.status,
+      paymentStatus: b.paymentStatus ?? 'unpaid',
+      price: b.price,
+      notes: b.notes ?? null,
+      cancelledBy: b.cancelledBy ?? null,
+      cancelReason: null,
+      hasConflict: false,
+      createdAt: b.createdAt
+    }))
+
+    this.payments = this.bookings
+      .filter((b) => b.paymentStatus && b.paymentStatus !== 'unpaid')
+      .map((b, idx) => ({
+        id: `pay_mock_${idx + 1}`,
+        bookingId: b.id,
+        userId: b.customerId,
+        userName: b.customerName,
+        userPhone: b.customerPhone,
+        businessId: b.businessId,
+        businessName: b.businessName,
+        serviceName: b.serviceName,
+        amount: b.price,
+        status: (b.paymentStatus === 'needs_refund' ? 'needs_refund' : 'paid') as AdminPaymentItem['status'],
+        refId: `REF${100200 + idx}`,
+        paidAt: b.createdAt,
+        createdAt: b.createdAt
+      }))
+  }
+
+  private recordAudit(action: string, targetType: string, targetId: string, payload: Record<string, unknown> = {}) {
+    void this.auth
+    const actor = 'usr_dev_sara'
+    this.audit.unshift({
+      id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      actorUserId: actor,
+      action,
+      targetType,
+      targetId,
+      payload,
+      beforeState: null,
+      afterState: null,
+      actorIp: '127.0.0.1',
+      userAgent: 'mock-admin',
+      requestId: null,
+      createdAt: new Date().toISOString()
+    })
+  }
+
+  async getOverview(): Promise<AdminOverview> {
+    return {
+      kpis: {
+        usersTotal: this.users.filter((u) => !u.deletedAt).length,
+        usersActive: this.users.filter((u) => !u.deletedAt && u.status === 'active').length,
+        businessesTotal: this.businesses.length,
+        businessesActive: this.businesses.filter((b) => b.status === 'active').length,
+        businessesPending: this.businesses.filter((b) => b.status === 'pending_review').length,
+        employeesTotal: this.employees.length,
+        bookingsTotal: this.bookings.length,
+        bookingsPending: this.bookings.filter((b) => b.status === 'pending').length,
+        paymentsPaid: this.payments.filter((p) => p.status === 'paid').length,
+        paymentsNeedsRefund: this.payments.filter((p) => p.status === 'needs_refund').length
+      },
+      pendingBusinesses: this.businesses.filter((b) => b.status === 'pending_review').slice(0, 5),
+      needsRefundPayments: this.payments
+        .filter((p) => p.status === 'needs_refund')
+        .slice(0, 5)
+        .map((p) => ({
+          id: p.id,
+          bookingId: p.bookingId,
+          userId: p.userId,
+          amount: p.amount,
+          status: p.status,
+          authority: `A0000000000000000000000000000000${p.id.slice(-4)}`,
+          refId: p.refId,
+          paidAt: p.paidAt,
+          metadata: null,
+          actions: []
+        }))
+    }
+  }
+
+  async listUsers(query: Parameters<AdminService['listUsers']>[0] = {}) {
+    let rows = this.users.filter((u) => !u.deletedAt)
+    if (query.status) rows = rows.filter((u) => u.status === query.status)
+    if (query.adminRole === 'none') rows = rows.filter((u) => !u.adminRole)
+    else if (query.adminRole) rows = rows.filter((u) => u.adminRole === query.adminRole)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter(
+        (u) => u.fullName.toLowerCase().includes(q) || u.phone.includes(q)
+      )
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async getUser(id: EntityId): Promise<AdminUserDetail> {
+    const u = this.users.find((x) => x.id === id)
+    if (!u) throw new Error('کاربر پیدا نشد.')
+    return {
+      ...u,
+      stats: {
+        bookingCount: this.bookings.filter((b) => b.customerId === id).length,
+        paymentCount: this.payments.filter((p) => p.userId === id).length,
+        ownedBusinessCount: this.businesses.filter((b) => b.ownerUserId === id).length,
+        employeeProfileCount: this.employees.filter((e) => e.userId === id).length
+      }
+    }
+  }
+
+  async updateUser(id: EntityId, input: Parameters<AdminService['updateUser']>[1]) {
+    const u = this.users.find((x) => x.id === id)
+    if (!u) throw new Error('کاربر پیدا نشد.')
+    if (input.firstName !== undefined && input.firstName !== null) u.firstName = input.firstName
+    if (input.lastName !== undefined && input.lastName !== null) u.lastName = input.lastName
+    u.fullName = `${u.firstName} ${u.lastName}`.trim()
+    if (input.email !== undefined) u.email = input.email
+    if (input.marketingOptIn !== undefined) u.marketingOptIn = input.marketingOptIn
+    if (input.adminRole !== undefined) {
+      u.adminRole = input.adminRole
+      u.isSystemAdmin = Boolean(input.adminRole)
+    }
+    this.recordAudit('admin.user.update', 'user', id, input)
+    return { ...u }
+  }
+
+  async setUserStatus(id: EntityId, status: AdminUserStatus, reason?: string) {
+    const u = this.users.find((x) => x.id === id)
+    if (!u) throw new Error('کاربر پیدا نشد.')
+    u.status = status
+    u.statusReason = reason ?? null
+    u.suspendedAt = status === 'suspended' ? new Date().toISOString() : null
+    this.recordAudit('admin.user.status', 'user', id, { status, reason })
+    return this.getUser(id)
+  }
+
+  async deleteUser(id: EntityId) {
+    const u = this.users.find((x) => x.id === id)
+    if (!u) throw new Error('کاربر پیدا نشد.')
+    u.deletedAt = new Date().toISOString()
+    u.status = 'inactive'
+    this.recordAudit('admin.user.delete', 'user', id)
+    return { deleted: true as const, id }
+  }
+
+  async listUserActivity(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    const items: AdminUserActivityItem[] = [
+      {
+        id: 'act_1',
+        userId: id,
+        sessionId: 'sess_mock',
+        eventType: 'auth.login',
+        entityType: 'user',
+        entityId: id,
+        metadata: {},
+        platform: 'web',
+        appVersion: '1.0.0',
+        ipAddress: '127.0.0.1',
+        createdAt: new Date().toISOString()
+      }
+    ]
+    return paginate(items, query.page, query.perPage)
+  }
+
+  async listUserBookings(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    const rows = this.bookings
+      .filter((b) => b.customerId === id)
+      .map((b) => ({ ...b }))
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async listUserPayments(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    const rows = this.payments
+      .filter((p) => p.userId === id)
+      .map((p) => ({ ...p }))
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async listBusinesses(query: Parameters<AdminService['listBusinesses']>[0] = {}) {
+    let rows = [...this.businesses]
+    if (query.status) rows = rows.filter((b) => b.status === query.status)
+    if (query.categoryId) rows = rows.filter((b) => b.categoryId === query.categoryId)
+    if (query.city) rows = rows.filter((b) => b.address.city.includes(query.city!))
+    if (query.isVerified !== undefined) rows = rows.filter((b) => b.isVerified === query.isVerified)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter(
+        (b) => b.name.toLowerCase().includes(q) || b.slug.toLowerCase().includes(q)
+      )
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async createBusiness(input: Parameters<AdminService['createBusiness']>[0]) {
+    const id = `biz_${Date.now()}`
+    const created: AdminBusinessItem = {
+      id,
+      slug: `biz-${Date.now()}`,
+      name: input.name,
+      categoryId: input.categoryId,
+      categoryName: this.categories.find((c) => c.id === input.categoryId)?.name ?? null,
+      description: input.description ?? '',
+      phone: input.phone ?? null,
+      address: { city: input.city ?? 'تهران', district: input.district ?? 'مرکز', street: null },
+      status: input.status ?? 'active',
+      isVerified: true,
+      ownerUserId: input.ownerUserId,
+      ownerName: 'کاربر',
+      ownerPhone: null,
+      timezone: 'Asia/Tehran',
+      concurrentCapacity: input.concurrentCapacity ?? 1,
+      paymentMode: input.paymentMode ?? 'at_venue',
+      cancelMinMinutesBeforeStart: null,
+      createdAt: new Date().toISOString()
+    }
+    this.businesses.unshift(created)
+    this.recordAudit('admin.business.create', 'business', id)
+    return this.getBusiness(id)
+  }
+
+  async getBusiness(id: EntityId): Promise<AdminBusinessDetail> {
+    const b = this.businesses.find((x) => x.id === id)
+    if (!b) throw new Error('کسب‌وکار پیدا نشد.')
+    return {
+      ...b,
+      stats: {
+        employeeCount: this.employees.filter((e) => e.businessId === id).length,
+        serviceCount: this.services.filter((s) => s.businessId === id).length,
+        bookingCount: this.bookings.filter((bk) => bk.businessId === id).length,
+        liveBookingCount: this.bookings.filter(
+          (bk) => bk.businessId === id && (bk.status === 'pending' || bk.status === 'confirmed')
+        ).length
+      }
+    }
+  }
+
+  async updateBusiness(id: EntityId, input: Parameters<AdminService['updateBusiness']>[1]) {
+    const b = this.businesses.find((x) => x.id === id)
+    if (!b) throw new Error('کسب‌وکار پیدا نشد.')
+    if (input.name !== undefined) b.name = input.name
+    if (input.categoryId !== undefined) b.categoryId = input.categoryId
+    if (input.description !== undefined) b.description = input.description
+    if (input.city !== undefined) b.address.city = input.city
+    if (input.district !== undefined) b.address.district = input.district
+    if (input.phone !== undefined) b.phone = input.phone
+    if (input.isVerified !== undefined) b.isVerified = input.isVerified
+    if (input.isFeatured !== undefined) b.isFeatured = input.isFeatured
+    if (input.isPopular !== undefined) b.isPopular = input.isPopular
+    if (input.paymentMode !== undefined) b.paymentMode = input.paymentMode
+    if (input.concurrentCapacity !== undefined) b.concurrentCapacity = input.concurrentCapacity
+    this.recordAudit('admin.business.update', 'business', id, input)
+    return this.getBusiness(id)
+  }
+
+  async setBusinessStatus(id: EntityId, status: BusinessStatus, note?: string) {
+    const b = this.businesses.find((x) => x.id === id)
+    if (!b) throw new Error('کسب‌وکار پیدا نشد.')
+    b.status = status
+    if (status === 'active') b.isVerified = true
+    this.recordAudit('admin.business.status', 'business', id, { status, note })
+    return this.getBusiness(id)
+  }
+
+  async deleteBusiness(id: EntityId) {
+    this.businesses = this.businesses.filter((b) => b.id !== id)
+    this.recordAudit('admin.business.delete', 'business', id)
+    return { deleted: true as const, id }
+  }
+
+  async listBusinessEmployees(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    return paginate(this.employees.filter((e) => e.businessId === id), query.page, query.perPage)
+  }
+
+  async listBusinessServices(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    return paginate(this.services.filter((s) => s.businessId === id), query.page, query.perPage)
+  }
+
+  async getBusinessSchedules(id: EntityId): Promise<AdminBusinessScheduleView> {
+    const bizSched = MOCK_SCHEDULES.find((s) => s.businessId === id && !s.employeeId)
+    const days = bizSched?.days ?? []
+    const emps = this.employees.filter((e) => e.businessId === id)
+    return {
+      businessId: id,
+      timezone: 'Asia/Tehran',
+      businessSummary: buildScheduleSummary(days),
+      businessDays: days,
+      employees: emps.map((e) => {
+        const empSched = MOCK_SCHEDULES.find((s) => s.businessId === id && s.employeeId === e.id)
+        return {
+          employeeId: e.id,
+          displayName: e.displayName,
+          source: empSched ? 'custom' : 'business-default',
+          summary: buildScheduleSummary(empSched?.days ?? days)
+        }
+      })
+    }
+  }
+
+  async listBusinessBookings(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    return paginate(
+      this.bookings.filter((b) => b.businessId === id).map((b) => ({ ...b })),
+      query.page,
+      query.perPage
+    )
+  }
+
+  async listBusinessActivity(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    return paginate(
+      this.audit.filter((a) => a.targetId === id),
+      query.page,
+      query.perPage
+    )
+  }
+
+  async listEmployees(query: Parameters<AdminService['listEmployees']>[0] = {}) {
+    let rows = [...this.employees]
+    if (query.businessId) rows = rows.filter((e) => e.businessId === query.businessId)
+    if (query.status) rows = rows.filter((e) => e.status === query.status)
+    if (query.linked === true) rows = rows.filter((e) => Boolean(e.userId))
+    if (query.linked === false) rows = rows.filter((e) => !e.userId)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter((e) => e.displayName.toLowerCase().includes(q))
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async createEmployee(input: Parameters<AdminService['createEmployee']>[0]) {
+    const id = `emp_${Date.now()}`
+    const biz = this.businesses.find((b) => b.id === input.businessId)
+    const created: AdminEmployeeItem = {
+      id,
+      businessId: input.businessId,
+      businessName: biz?.name ?? 'کسب‌وکار',
+      userId: null,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      displayName: `${input.firstName} ${input.lastName}`.trim(),
+      title: input.title ?? null,
+      phone: input.phone ?? null,
+      status: input.status ?? 'active',
+      serviceCount: 0,
+      createdAt: new Date().toISOString()
+    }
+    this.employees.unshift(created)
+    this.recordAudit('admin.employee.create', 'employee', id)
+    return this.getEmployee(id)
+  }
+
+  async getEmployee(id: EntityId): Promise<AdminEmployeeDetail> {
+    const e = this.employees.find((x) => x.id === id)
+    if (!e) throw new Error('پرسنل پیدا نشد.')
+    const svcs = this.services.filter((s) => s.businessId === e.businessId).slice(0, 3)
+    return {
+      ...e,
+      linkedUserPhone: e.userId ? '09123456789' : null,
+      avatarUrl: null,
+      serviceIds: svcs.map((s) => s.id),
+      services: svcs.map((s) => ({
+        id: s.id,
+        name: s.name,
+        durationMinutes: s.durationMinutes,
+        price: s.price,
+        status: s.status
+      })),
+      bookingCount: this.bookings.filter((b) => b.employeeId === id).length,
+      updatedAt: e.createdAt
+    }
+  }
+
+  async updateEmployee(id: EntityId, input: Parameters<AdminService['updateEmployee']>[1]) {
+    const e = this.employees.find((x) => x.id === id)
+    if (!e) throw new Error('پرسنل پیدا نشد.')
+    if (input.firstName !== undefined) e.firstName = input.firstName
+    if (input.lastName !== undefined) e.lastName = input.lastName
+    e.displayName = `${e.firstName} ${e.lastName}`.trim()
+    if (input.title !== undefined) e.title = input.title
+    if (input.phone !== undefined) e.phone = input.phone
+    if (input.status !== undefined) e.status = input.status
+    if (input.businessId !== undefined) {
+      e.businessId = input.businessId
+      e.businessName = this.businesses.find((b) => b.id === input.businessId)?.name ?? e.businessName
+    }
+    this.recordAudit('admin.employee.update', 'employee', id, input)
+    return this.getEmployee(id)
+  }
+
+  async setEmployeeStatus(id: EntityId, status: EmployeeStatus) {
+    return this.updateEmployee(id, { status })
+  }
+
+  async assignEmployeeServices(id: EntityId, serviceIds: EntityId[]) {
+    this.recordAudit('admin.employee.assign_services', 'employee', id, { serviceIds })
+    return this.getEmployee(id)
+  }
+
+  async listEmployeeBookings(id: EntityId, query: { page?: number; perPage?: number } = {}) {
+    return paginate(
+      this.bookings.filter((b) => b.employeeId === id).map((b) => ({ ...b })),
+      query.page,
+      query.perPage
+    )
+  }
+
+  async listCategories(query: Parameters<AdminService['listCategories']>[0] = {}) {
+    let rows = [...this.categories]
+    if (query.isActive !== undefined) rows = rows.filter((c) => c.isActive === query.isActive)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter((c) => c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q))
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async createCategory(input: Parameters<AdminService['createCategory']>[0]) {
+    const item: AdminCategoryItem = {
+      id: `cat_${Date.now()}`,
+      slug: input.slug,
+      name: input.name,
+      icon: input.icon ?? 'i-lucide-sparkles',
+      sortOrder: input.sortOrder ?? this.categories.length,
+      parentId: input.parentId ?? null,
+      parentName: null,
+      isActive: input.isActive ?? true,
+      imageUrl: input.imageUrl ?? null,
+      businessCount: 0,
+      childrenCount: 0,
+      professionIds: []
+    }
+    this.categories.push(item)
+    return item
+  }
+
+  async updateCategory(id: EntityId, input: Parameters<AdminService['updateCategory']>[1]) {
+    const c = this.categories.find((x) => x.id === id)
+    if (!c) throw new Error('دسته‌بندی پیدا نشد.')
+    Object.assign(c, input)
+    return { ...c }
+  }
+
+  async deleteCategory(id: EntityId) {
+    this.categories = this.categories.filter((c) => c.id !== id)
+    return { deleted: true as const, id }
+  }
+
+  async listProfessions(query: Parameters<AdminService['listProfessions']>[0] = {}) {
+    let rows = [...this.professions]
+    if (query.isActive !== undefined) rows = rows.filter((p) => p.isActive === query.isActive)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter((p) => p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q))
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async createProfession(input: Parameters<AdminService['createProfession']>[0]) {
+    const item: AdminProfessionItem = {
+      id: `prof_${Date.now()}`,
+      slug: input.slug,
+      name: input.name,
+      description: input.description ?? '',
+      isActive: input.isActive ?? true,
+      sortOrder: input.sortOrder ?? this.professions.length,
+      categoryIds: input.categoryIds ?? []
+    }
+    this.professions.push(item)
+    return item
+  }
+
+  async updateProfession(id: EntityId, input: Parameters<AdminService['updateProfession']>[1]) {
+    const p = this.professions.find((x) => x.id === id)
+    if (!p) throw new Error('حرفه پیدا نشد.')
+    Object.assign(p, input)
+    return { ...p }
+  }
+
+  async deleteProfession(id: EntityId) {
+    this.professions = this.professions.filter((p) => p.id !== id)
+    return { deleted: true as const, id }
+  }
+
+  async listBookings(query: Parameters<AdminService['listBookings']>[0] = {}) {
+    let rows = [...this.bookings]
+    if (query.status) rows = rows.filter((b) => b.status === query.status)
+    if (query.paymentStatus) rows = rows.filter((b) => b.paymentStatus === query.paymentStatus)
+    if (query.businessId) rows = rows.filter((b) => b.businessId === query.businessId)
+    if (query.conflictsOnly) rows = rows.filter((b) => b.hasConflict)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter(
+        (b) =>
+          b.customerName.toLowerCase().includes(q) ||
+          b.businessName.toLowerCase().includes(q) ||
+          b.serviceName.toLowerCase().includes(q)
+      )
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async getBooking(id: EntityId): Promise<AdminBookingDetail> {
+    const b = this.bookings.find((x) => x.id === id)
+    if (!b) throw new Error('نوبت پیدا نشد.')
+    return {
+      ...b,
+      conflictingBookingIds: [],
+      events: [
+        {
+          id: 'ev_1',
+          eventType: 'created',
+          actorUserId: b.customerId,
+          payload: {},
+          createdAt: b.createdAt
+        }
+      ],
+      payments: []
+    }
+  }
+
+  async cancelBooking(id: EntityId, reason?: string) {
+    const b = this.bookings.find((x) => x.id === id)
+    if (!b) throw new Error('نوبت پیدا نشد.')
+    b.status = 'cancelled'
+    b.cancelReason = reason ?? 'لغو توسط مدیر سیستم'
+    this.recordAudit('admin.booking.cancel', 'booking', id, { reason })
+    return this.getBooking(id)
+  }
+
+  async rescheduleBooking(id: EntityId, start: string, end: string) {
+    const b = this.bookings.find((x) => x.id === id)
+    if (!b) throw new Error('نوبت پیدا نشد.')
+    b.start = start
+    b.end = end
+    this.recordAudit('admin.booking.reschedule', 'booking', id, { start, end })
+    return this.getBooking(id)
+  }
+
+  async listServices(query: Parameters<AdminService['listServices']>[0] = {}) {
+    let rows = [...this.services]
+    if (query.status) rows = rows.filter((s) => s.status === query.status)
+    if (query.businessId) rows = rows.filter((s) => s.businessId === query.businessId)
+    if (query.paymentMode) rows = rows.filter((s) => s.paymentMode === query.paymentMode)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter((s) => s.name.toLowerCase().includes(q) || s.businessName.toLowerCase().includes(q))
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async updateService(id: EntityId, input: Parameters<AdminService['updateService']>[1]) {
+    const s = this.services.find((x) => x.id === id)
+    if (!s) throw new Error('سرویس پیدا نشد.')
+    Object.assign(s, input)
+    this.recordAudit('admin.service.update', 'service', id, input)
+    return { ...s }
+  }
+
+  async listPayments(query: Parameters<AdminService['listPayments']>[0] = {}) {
+    let rows = [...this.payments]
+    if (query.status) rows = rows.filter((p) => p.status === query.status)
+    if (query.userId) rows = rows.filter((p) => p.userId === query.userId)
+    if (query.businessId) rows = rows.filter((p) => p.businessId === query.businessId)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter(
+        (p) =>
+          p.userName.toLowerCase().includes(q) ||
+          (p.refId?.toLowerCase().includes(q) ?? false)
+      )
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async getPayment(id: EntityId): Promise<AdminPaymentOpsDetail> {
+    const p = this.payments.find((x) => x.id === id)
+    if (!p) throw new Error('پرداخت پیدا نشد.')
+    return {
+      id: p.id,
+      bookingId: p.bookingId,
+      userId: p.userId,
+      amount: p.amount,
+      status: p.status,
+      authority: `A0000000000000000000000000000000${p.id.slice(-4)}`,
+      refId: p.refId,
+      paidAt: p.paidAt,
+      metadata: null,
+      actions: []
+    }
+  }
+
+  async attemptRefund(id: EntityId, note?: string) {
+    const p = this.payments.find((x) => x.id === id)
+    if (!p) throw new Error('پرداخت پیدا نشد.')
+    p.status = 'refunded'
+    this.recordAudit('payment.refund_attempt', 'payment', id, { note })
+    return this.getPayment(id)
+  }
+
+  async addPaymentNote(id: EntityId, note: string) {
+    this.recordAudit('payment.refund_note', 'payment', id, { note })
+    return this.getPayment(id)
+  }
+
+  async listAudit(query: Parameters<AdminService['listAudit']>[0] = {}) {
+    let rows = [...this.audit]
+    if (query.targetType) rows = rows.filter((a) => a.targetType === query.targetType)
+    if (query.targetId) rows = rows.filter((a) => a.targetId === query.targetId)
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase()
+      rows = rows.filter((a) => a.action.toLowerCase().includes(q) || a.targetId.toLowerCase().includes(q))
+    }
+    return paginate(rows, query.page, query.perPage)
+  }
+}

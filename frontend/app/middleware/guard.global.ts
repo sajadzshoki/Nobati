@@ -3,14 +3,14 @@
  *
  *   access: 'guest'      فقط مهمان‌ها (ورود/OTP)؛ کاربر واردشده → فرود حالت فعلی
  *   access: 'auth'       فقط واردشده‌ها؛ مهمان → /login?redirect=…
- *   capability           نیازمند قابلیت business/employee؛
+ *   capability           نیازمند قابلیت business/employee/admin؛
  *                        مهمان → /login، فاقد قابلیت → فرود حالت معتبر
  *
  * قابلیت‌های کاربر فقط از session ما‌له گرفته می‌شود — نه مسیر مخفی‌شده در UI.
  */
 export default defineNuxtRouteMiddleware((to) => {
   const { isAuthenticated } = useAuth()
-  const { availableModes, currentMode } = useUserMode()
+  const { availableModes, currentMode, isAdmin } = useUserMode()
 
   const access = to.meta.access ?? 'public'
   const capability = to.meta.capability
@@ -27,6 +27,16 @@ export default defineNuxtRouteMiddleware((to) => {
   }
 
   // ── دسترسی قابلیتی ──
+  if (capability === 'admin') {
+    if (!isAdmin.value) {
+      if (import.meta.client) {
+        useAppToast().error('دسترسی به پنل مدیریت سیستم فقط برای مدیران مجاز است.')
+      }
+      return navigateTo(MODE_LANDING[currentMode.value])
+    }
+    return
+  }
+
   if (capability && !availableModes.value.includes(capability)) {
     if (import.meta.client) {
       useAppToast().error('این بخش برای حساب شما فعال نیست.')

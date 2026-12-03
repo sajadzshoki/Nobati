@@ -46,6 +46,9 @@ import { ApiPaymentService } from './payments/api-payment-service'
 import type { EmployeeWorkspaceService } from './employee/employee-workspace-service'
 import { MockEmployeeWorkspaceService } from './employee/mock-employee-workspace-service'
 import { ApiEmployeeWorkspaceService } from './employee/api-employee-workspace-service'
+import type { AdminService } from './admin/admin-service'
+import { MockAdminService } from './admin/mock-admin-service'
+import { ApiAdminService } from './admin/api-admin-service'
 import { ApiHttpClient } from './api/http-client'
 import { ApiTokenStore } from './api/token-store'
 import { isNativePlatform } from '~/utils/capacitor'
@@ -85,6 +88,8 @@ export interface AppServices {
   payments: PaymentService
   /** فضای کاری کارمند و پذیرش دعوت‌نامهٔ همکاری */
   employeeWorkspace: EmployeeWorkspaceService
+  /** پنل مدیریت متمرکز سیستم */
+  admin: AdminService
 }
 
 export function createServices(): AppServices {
@@ -125,7 +130,8 @@ export function createServices(): AppServices {
       chat: new UnavailableChatService(),
       availability: new ApiAvailabilityService(http),
       payments: new ApiPaymentService(http),
-      employeeWorkspace: new ApiEmployeeWorkspaceService(http)
+      employeeWorkspace: new ApiEmployeeWorkspaceService(http),
+      admin: new ApiAdminService(http)
     }
   }
 
@@ -150,6 +156,7 @@ export function createServices(): AppServices {
     chat: new MockChatService(),
     availability: new MockAvailabilityService(),
     payments: new MockPaymentService(),
-    employeeWorkspace: new MockEmployeeWorkspaceService(auth)
+    employeeWorkspace: new MockEmployeeWorkspaceService(auth),
+    admin: new MockAdminService(auth)
   }
 }
