@@ -6,6 +6,7 @@ type ErrorBody = {
     code: string
     message: string
     field: string | null
+    retryAfter?: number
   }
 }
 
@@ -16,6 +17,7 @@ type ErrorBody = {
 export default class AppException extends Exception {
   declare code: string
   field: string | null
+  retryAfter?: number
 
   constructor(
     message: string,
@@ -23,10 +25,12 @@ export default class AppException extends Exception {
       status?: number
       code: string
       field?: string | null
+      retryAfter?: number
     }
   ) {
     super(message, { status: options.status ?? 400, code: options.code })
     this.field = options.field ?? null
+    this.retryAfter = options.retryAfter
   }
 
   async handle(error: this, ctx: HttpContext) {
@@ -35,7 +39,11 @@ export default class AppException extends Exception {
         code: error.code,
         message: error.message,
         field: error.field,
+        ...(error.retryAfter !== undefined ? { retryAfter: error.retryAfter } : {}),
       },
+    }
+    if (error.status === 429 && error.retryAfter !== undefined) {
+      ctx.response.header('Retry-After', String(error.retryAfter))
     }
     return ctx.response.status(error.status).json(body)
   }

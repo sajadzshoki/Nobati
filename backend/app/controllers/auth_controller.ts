@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import AuthService from '#services/auth/auth_service'
 import ProfileService from '#services/users/profile_service'
+import { AUTH_COOKIE_NAME, getAuthCookieOptions, resolveAuthMode } from '#utils/auth_cookie'
 import vine from '@vinejs/vine'
 
 const requestOtpValidator = vine.compile(
@@ -36,8 +37,24 @@ export default class AuthController {
   async verifyOtp({ request, response }: HttpContext) {
     const payload = await request.validateUsing(verifyOtpValidator)
     const auth = new AuthService()
-    const session = await auth.verifyOtp(payload.phone, payload.code, payload.requestId)
-    return response.ok(session)
+    const session = await auth.verifyOtp(
+      payload.phone,
+      payload.code,
+      payload.requestId,
+      request.ip()
+    )
+    const authMode = resolveAuthMode()
+    const clientPlatform = request.header('x-client-platform')?.trim().toLowerCase()
+
+    const shouldSetCookie =
+      authMode === 'cookie' || (authMode === 'dual' && clientPlatform !== 'native')
+    if (shouldSetCookie) {
+      response.cookie(AUTH_COOKIE_NAME, session.accessToken, getAuthCookieOptions(request))
+    }
+
+    const shouldRedactBodyToken =
+      authMode === 'cookie' || (authMode === 'dual' && clientPlatform === 'web')
+    return response.ok(shouldRedactBodyToken ? { ...session, accessToken: '' } : session)
   }
 
   async me({ auth, response }: HttpContext) {
@@ -63,11 +80,14 @@ export default class AuthController {
     })
   }
 
-  async logout({ auth, response }: HttpContext) {
+  async logout({ auth, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
     const token = auth.user?.currentAccessToken
     const authService = new AuthService()
-    await authService.logout(user, token?.identifier as string | number | undefined)
+    await authService.logout(user, token?.identifier as string | number | undefined, request.ip())
+    if (resolveAuthMode() !== 'bearer') {
+      response.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions(request))
+    }
     return response.noContent()
   }
 }

@@ -14,8 +14,9 @@
 */
 
 import { Env } from '@adonisjs/core/env'
+import { assertProductionEnvironment } from '#utils/env_guard'
 
-export default await Env.create(new URL('../', import.meta.url), {
+const env = await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   PORT: Env.schema.number(),
   APP_KEY: Env.schema.string(),
@@ -83,7 +84,7 @@ export default await Env.create(new URL('../', import.meta.url), {
    */
   FRONTEND_URL: Env.schema.string.optional(),
   /**
-   * Custom scheme / deep-link base for Capacitor (default `vaqtino://`).
+   * Custom scheme / deep-link base for Capacitor (default `nobati://`).
    * Native return: `{APP_DEEP_LINK_BASE}/payments/return?rid=…`
    */
   APP_DEEP_LINK_BASE: Env.schema.string.optional(),
@@ -112,3 +113,23 @@ export default await Env.create(new URL('../', import.meta.url), {
   */
   EMPLOYEE_LINK_ENABLED: Env.schema.boolean.optional(),
 })
+
+assertProductionEnvironment({
+  NODE_ENV: env.get('NODE_ENV'),
+  SMS_DRIVER: env.get('SMS_DRIVER'),
+  KAVENEGAR_API_KEY: env.get('KAVENEGAR_API_KEY'),
+  FAKE_OTP_CODE: env.get('FAKE_OTP_CODE'),
+  ZARINPAL_DRIVER: env.get('ZARINPAL_DRIVER'),
+  ZARINPAL_MERCHANT_ID: env.get('ZARINPAL_MERCHANT_ID'),
+  ZARINPAL_SANDBOX: env.get('ZARINPAL_SANDBOX'),
+  ZARINPAL_CALLBACK_URL: env.get('ZARINPAL_CALLBACK_URL'),
+  MINIO_DRIVER: env.get('MINIO_DRIVER'),
+  MINIO_ENDPOINT: env.get('MINIO_ENDPOINT'),
+  MINIO_ACCESS_KEY: env.get('MINIO_ACCESS_KEY'),
+  MINIO_SECRET_KEY: env.get('MINIO_SECRET_KEY'),
+  MINIO_BUCKET: env.get('MINIO_BUCKET'),
+  CORS_ORIGINS: env.get('CORS_ORIGINS'),
+  FRONTEND_URL: env.get('FRONTEND_URL'),
+})
+
+export default env

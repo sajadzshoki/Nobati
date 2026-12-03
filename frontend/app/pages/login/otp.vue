@@ -52,8 +52,8 @@ const timerLabel = computed(() => {
   return `${toFaDigits(m)}:${toFaDigits(String(s).padStart(2, '0'))}`
 })
 
-async function verify(value?: number[]) {
-  const digits = (value ?? code.value).join('')
+async function verify(value?: (number | undefined)[]) {
+  const digits = (value ?? code.value).filter((d): d is number => d !== undefined).join('')
   if (digits.length < 4) {
     codeError.value = 'کد ۴ رقمی را کامل وارد کنید.'
     return

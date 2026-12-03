@@ -9,10 +9,13 @@
  * کسب‌وکار تعلق نداشته باشد، همان Not Found عمدی نمایش داده می‌شود.
  * اکشن‌ها از `useEmployeeActions`‌اند — یعنی دقیقاً همان رفتارِ شیتِ فهرست.
  */
+import type { OwnerEmployeeInvite } from '~/types/employee-workspace'
+
 definePageMeta({ access: 'auth', capability: 'business', tabbar: false })
 
 const route = useRoute()
 const toast = useAppToast()
+const services = useServices()
 const routeBusinessId = computed(() => String(route.params.businessId ?? ''))
 const routeEmployeeId = computed(() => String(route.params.employeeId ?? ''))
 
@@ -53,6 +56,10 @@ const { items: serviceItems, rowsFor, nameOf, load: loadServiceOptions } = useEm
 const detailLoading = ref(false)
 const missing = ref(false)
 const loadError = ref<string | null>(null)
+const invites = ref<OwnerEmployeeInvite[]>([])
+const invitePhone = ref('')
+const sendingInvite = ref(false)
+const revokingInviteId = ref<string | null>(null)
 
 /** رکورد از کش مخزن خوانده می‌شود؛ نوشتن‌ها همان‌جا را به‌روز می‌کنند. */
 const employee = computed(() => find(routeEmployeeId.value))
@@ -119,6 +126,19 @@ useHead({
   title: computed(() => (employee.value ? `پرسنل ${employee.value.displayName}` : 'جزئیات پرسنل'))
 })
 
+async function loadInvites(): Promise<void> {
+  if (!businessId.value || !routeEmployeeId.value) return
+  try {
+    invites.value = await services.employeeManagement.listInvites(
+      businessId.value,
+      routeEmployeeId.value
+    )
+  }
+  catch {
+    invites.value = []
+  }
+}
+
 async function enterThenLoad(): Promise<void> {
   await boot()
   if (phase.value !== 'ok') return
@@ -128,8 +148,52 @@ async function enterThenLoad(): Promise<void> {
   const result = await loadOne(routeEmployeeId.value)
   if (result.missing) missing.value = true
   else if (result.message) loadError.value = result.message
-  else if (result.employee) await Promise.all([ensure(true), loadServiceOptions()])
+  else if (result.employee) {
+    invitePhone.value = result.employee.phone ?? ''
+    await Promise.all([ensure(true), loadServiceOptions(), loadInvites()])
+  }
   detailLoading.value = false
+}
+
+async function onSendInvite(): Promise<void> {
+  if (!businessId.value || !employee.value) return
+  sendingInvite.value = true
+  try {
+    await services.employeeManagement.createInvite(businessId.value, employee.value.id, {
+      phone: invitePhone.value.trim() || undefined
+    })
+    toast.success('دعوت‌نامهٔ همکاری ارسال شد.')
+    await Promise.all([loadOne(routeEmployeeId.value), loadInvites()])
+  }
+  catch (err) {
+    toast.error(toServiceError(err).message || 'ارسال دعوت‌نامه ممکن نشد.')
+  }
+  finally {
+    sendingInvite.value = false
+  }
+}
+
+async function onRevokeInvite(inviteId: string): Promise<void> {
+  if (!businessId.value || !employee.value) return
+  revokingInviteId.value = inviteId
+  try {
+    await services.employeeManagement.revokeInvite(businessId.value, employee.value.id, inviteId)
+    toast.neutral('دعوت‌نامه لغو شد.')
+    await loadInvites()
+  }
+  catch (err) {
+    toast.error(toServiceError(err).message || 'لغو دعوت‌نامه ممکن نشد.')
+  }
+  finally {
+    revokingInviteId.value = null
+  }
+}
+
+function inviteStatusLabel(status: OwnerEmployeeInvite['status']): string {
+  if (status === 'pending') return 'در انتظار پذیرش'
+  if (status === 'accepted') return 'پذیرفته‌شده'
+  if (status === 'revoked') return 'لغوشده'
+  return 'منقضی‌شده'
 }
 
 onMounted(enterThenLoad)
@@ -259,7 +323,7 @@ async function onAssignmentSave(): Promise<void> {
           </p>
         </div>
 
-        <!-- اتصال حساب: فقط اطلاع، بدون دکمهٔ جعلی «دعوت‌نامه» (فاز ۱۰) -->
+        <!-- اتصال حساب کاربری پرسنل و دعوت‌نامه -->
         <p class="t-caption mt-2 flex items-start gap-1.5 text-foreground-muted">
           <UIcon
             :name="employee.linkedAccount.state === 'linked' ? 'i-lucide-link' : 'i-lucide-link-2'"
@@ -267,14 +331,59 @@ async function onAssignmentSave(): Promise<void> {
             aria-hidden="true"
           />
           <span v-if="employee.linkedAccount.state === 'linked'">
-            به یک حساب کاربری وقتینو متصل است؛ ورود به فضای کاری پرسنل در همان فاز
-            ساخته می‌شود.
+            این پرسنل به حساب کاربری متصل است و به پنل کارمند خود دسترسی دارد.
           </span>
           <span v-else>
-            بدون حساب کاربری هم می‌توان پرسنل داشت؛ اتصال حساب، چرخهٔ نوبت‌دهی را
-            عوض نمی‌کند.
+            هنوز به حساب کاربری متصل نیست؛ می‌توانید با شماره موبایل دعوت‌نامه بفرستید تا نوبت‌هایش را در پنل کارمند ببیند.
           </span>
         </p>
+
+        <div
+          v-if="employee.linkedAccount.state !== 'linked'"
+          class="mt-3 rounded-xl border border-line-subtle bg-surface-muted/60 p-3"
+        >
+          <p class="t-body-sm font-medium text-foreground-strong">دعوت برای ورود به پنل کارمند</p>
+          <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              v-model="invitePhone"
+              type="tel"
+              dir="ltr"
+              placeholder="09123456789"
+              class="flex-1 rounded-xl border border-line bg-surface px-3 py-2 t-body-sm text-foreground focus:border-primary focus:outline-none"
+            >
+            <WqButton
+              size="sm"
+              variant="primary"
+              icon="i-lucide-send"
+              :loading="sendingInvite"
+              @click="onSendInvite"
+            >
+              ارسال دعوت‌نامه
+            </WqButton>
+          </div>
+
+          <ul v-if="invites.length > 0" class="mt-3 flex flex-col gap-1.5">
+            <li
+              v-for="inv in invites"
+              :key="inv.id"
+              class="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-2.5 py-2"
+            >
+              <div class="min-w-0">
+                <p class="t-caption t-num text-foreground" dir="ltr">{{ formatPhoneFa(inv.phone) }}</p>
+                <p class="t-caption text-foreground-muted">{{ inviteStatusLabel(inv.status) }}</p>
+              </div>
+              <WqButton
+                v-if="inv.status === 'pending'"
+                size="sm"
+                variant="tertiary"
+                :loading="revokingInviteId === inv.id"
+                @click="onRevokeInvite(inv.id)"
+              >
+                لغو
+              </WqButton>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <!-- ۲) سرویس‌های اختصاصی -->

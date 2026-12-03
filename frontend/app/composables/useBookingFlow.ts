@@ -169,7 +169,8 @@ export function useBookingFlow() {
     loadingDates.value = true
     availabilityError.value = null
     try {
-      const dates = upcomingDateKeys(AVAILABILITY_HORIZON_DAYS)
+      const horizonDays = business.value?.bookingHorizonDays ?? AVAILABILITY_HORIZON_DAYS
+      const dates = upcomingDateKeys(horizonDays)
       const entries = await services.availability.getDateAvailability(draft.value.businessId, dates, {
         serviceId: draft.value.serviceId,
         employeeId: draft.value.employeeId
@@ -425,6 +426,12 @@ export function useBookingFlow() {
     return !loadingSlots.value && availableSlots.value.length === 0 && draft.value.date !== null
   })
 
+  function applySuggestedPrice(serviceId: EntityId, newPrice: number) {
+    businessServices.value = businessServices.value.map(s =>
+      s.id === serviceId ? { ...s, price: newPrice } : s
+    )
+  }
+
   return {
     // State
     draft: draft,
@@ -475,6 +482,7 @@ export function useBookingFlow() {
     loadTimeSlots,
     refreshAvailability,
     validateStep,
+    applySuggestedPrice,
     setWarnings: (w: Array<{ code: string; message: string; type: string }>) => { warnings.value = w }
   }
 }

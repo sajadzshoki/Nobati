@@ -1,9 +1,20 @@
 /**
  * کلیدهای شبیه‌سازی mock — فقط وقتی apiMode='mock' معنا دارد.
  * امکان تست حالت‌های loading/success/empty/error بدون بک‌اند واقعی.
- * (به‌مرور می‌توان از محیط هم تغذیه شود؛ فعلاً از UI توسعه کنترل می‌شود.)
+ * در نبود کانتکست فعال Nuxt (مثلاً فراخوانی بعد از await) به حالت غیرفعال خنثی
+ * برمی‌گردد تا خطای [NUXT_E1001] رخ ندهد.
  */
 export function useMockFlags() {
+  const nuxtApp = tryUseNuxtApp()
+  if (!nuxtApp) {
+    return {
+      enabled: computed(() => false),
+      forceError: ref(false),
+      forceEmpty: ref(false),
+      forceUnauthorized: ref(false),
+    }
+  }
+
   const config = useRuntimeConfig()
   const enabled = computed(() => config.public.apiMode === 'mock')
 

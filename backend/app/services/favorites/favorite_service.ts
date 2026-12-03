@@ -3,6 +3,7 @@ import Business from '#models/business'
 import AppException from '#exceptions/app_exception'
 import { newId } from '#utils/id'
 import { toBusinessDto } from '#transformers/domain_transformers'
+import ActivityService from '#services/analytics/activity_service'
 
 export default class FavoriteService {
   /**
@@ -55,12 +56,24 @@ export default class FavoriteService {
     }
 
     await Favorite.create({ id: newId(), userId, businessId })
+    await ActivityService.recordSafe({
+      userId,
+      eventType: 'favorite.added',
+      entityType: 'business',
+      entityId: businessId,
+    })
     return true
   }
 
   /** Idempotent: removing an already-absent favorite is not an error. */
   async remove(userId: string, businessId: string): Promise<boolean> {
     await Favorite.query().where('user_id', userId).where('business_id', businessId).delete()
+    await ActivityService.recordSafe({
+      userId,
+      eventType: 'favorite.removed',
+      entityType: 'business',
+      entityId: businessId,
+    })
     return false
   }
 
@@ -71,6 +84,12 @@ export default class FavoriteService {
       .first()
     if (existing) {
       await existing.delete()
+      await ActivityService.recordSafe({
+        userId,
+        eventType: 'favorite.removed',
+        entityType: 'business',
+        entityId: businessId,
+      })
       return false
     }
     return this.add(userId, businessId)

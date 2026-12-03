@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_DATABASE:-nobati}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_DATABASE:-nobati}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-nobati_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-nobati_minio_secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: postgres
+      MINIO_ENDPOINT: minio
+      HOST: 0.0.0.0
+      PORT: 3333
+    ports:
+      - "3333:3333"
+    command: ["sh", "-c", "node ace.js migration:run --force && node bin/server.js"]
+
+  worker:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: postgres
+      MINIO_ENDPOINT: minio
+    command: ["node", "ace.js", "jobs:process", "--watch", "--interval=60"]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NUXT_PUBLIC_API_MODE: api
+        NUXT_PUBLIC_API_BASE_URL: ${NUXT_PUBLIC_API_BASE_URL:-https://api.nobati.ir}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NUXT_API_INTERNAL_BASE_URL: http://api:3333
+      NUXT_PUBLIC_API_MODE: api
+      NUXT_PUBLIC_API_BASE_URL: ${NUXT_PUBLIC_API_BASE_URL:-https://api.nobati.ir}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+  miniodata:

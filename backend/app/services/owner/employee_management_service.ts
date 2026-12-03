@@ -2,6 +2,8 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import Employee from '#models/employee'
+import EmployeeInvite from '#models/employee_invite'
+import BusinessMember from '#models/business_member'
 import Service from '#models/service'
 import Booking from '#models/booking'
 import User from '#models/user'
@@ -115,10 +117,34 @@ export default class EmployeeManagementService {
     }
     const account = await User.findBy('phone', normalized)
     if (!account) {
-      throw AppException.notFound('کاربری با این شماره در وقتینو ثبت‌نام نکرده است.')
+      throw AppException.notFound('کاربری با این شماره در نوبتی ثبت‌نام نکرده است.')
     }
-    employee.userId = account.id
-    await employee.save()
+    await db.transaction(async (trx) => {
+      employee.useTransaction(trx)
+      employee.userId = account.id
+      await employee.save()
+
+      const existing = await BusinessMember.query({ client: trx })
+        .where('business_id', business.id)
+        .where('user_id', account.id)
+        .first()
+      if (!existing) {
+        await BusinessMember.create(
+          {
+            id: newId(),
+            businessId: business.id,
+            userId: account.id,
+            role: 'employee',
+            employeeId: employee.id,
+          },
+          { client: trx }
+        )
+      } else if (existing.role === 'employee' || !existing.employeeId) {
+        existing.role = 'employee'
+        existing.employeeId = employee.id
+        await existing.save()
+      }
+    })
     const context = await this.buildContext(business.id, [employee])
     return this.view(employee, context)
   }
@@ -126,8 +152,22 @@ export default class EmployeeManagementService {
   async unlinkAccount(userId: string, businessId: string, employeeId: string) {
     const business = await assertOwnedBusiness(userId, businessId)
     const employee = await this.findEmployee(business.id, employeeId)
-    employee.userId = null
-    await employee.save()
+    await db.transaction(async (trx) => {
+      employee.useTransaction(trx)
+      const prevUserId = employee.userId
+      employee.userId = null
+      await employee.save()
+
+      const memberQuery = BusinessMember.query({ client: trx })
+        .where('business_id', business.id)
+        .where('role', 'employee')
+      if (prevUserId) {
+        memberQuery.where((q) => q.where('employee_id', employee.id).orWhere('user_id', prevUserId))
+      } else {
+        memberQuery.where('employee_id', employee.id)
+      }
+      await memberQuery.delete()
+    })
     const context = await this.buildContext(business.id, [employee])
     return this.view(employee, context)
   }
@@ -140,8 +180,23 @@ export default class EmployeeManagementService {
     if (!policy.canRemove) {
       throw AppException.conflict('CONFLICT', policy.hint ?? 'این نفر فعلاً قابل حذف نیست.')
     }
-    employee.deletedAt = DateTime.now()
-    await employee.save()
+    const now = DateTime.now()
+    await db.transaction(async (trx) => {
+      employee.useTransaction(trx)
+      employee.deletedAt = now
+      await employee.save()
+
+      await BusinessMember.query({ client: trx })
+        .where('business_id', business.id)
+        .where('employee_id', employee.id)
+        .delete()
+
+      await EmployeeInvite.query({ client: trx })
+        .where('employee_id', employee.id)
+        .whereNull('accepted_at')
+        .whereNull('revoked_at')
+        .update({ revoked_at: now.toSQL(), updated_at: now.toSQL() })
+    })
   }
 
   /* ─────────────────────────── internals ─────────────────────────── */
@@ -314,6 +369,10 @@ export default class EmployeeManagementService {
 
     return {
       ...toBookableEmployeeDto(employee, serviceIds),
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      phone: employee.phone,
+      userId: employee.userId,
       displayName: employee.displayName,
       activeServiceCount,
       orphanedServiceNames: this.orphanedServiceNames(employee, context),

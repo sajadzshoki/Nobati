@@ -12,7 +12,7 @@ const integrationsConfig = {
     useSSL: env.get('MINIO_USE_SSL') ?? false,
     accessKey: env.get('MINIO_ACCESS_KEY'),
     secretKey: env.get('MINIO_SECRET_KEY'),
-    bucket: env.get('MINIO_BUCKET') ?? 'vaqtino',
+    bucket: env.get('MINIO_BUCKET') ?? 'nobati',
   },
   kavenegar: {
     apiKey: env.get('KAVENEGAR_API_KEY'),

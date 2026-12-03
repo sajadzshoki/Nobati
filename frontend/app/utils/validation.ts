@@ -156,7 +156,7 @@ export function validateServiceDuration(raw: string): string | null {
 
 /**
  * قیمت به تومان. صفر و مبالغ کوچک‌تر از ۱٬۰۰۰ عمداً رد می‌شوند: «سرویس رایگان»
- * هنوز در مدل کسب‌وکار وقتینو تعریف نشده و قیمتِ تقریباً صفر بیشتر تایپو است.
+ * هنوز در مدل کسب‌وکار نوبتی تعریف نشده و قیمتِ تقریباً صفر بیشتر تایپو است.
  */
 export function validateServicePrice(raw: string): string | null {
   const value = parseFaNumber(raw)
@@ -262,7 +262,7 @@ export function validateEmployeeTitle(value: string): string | null {
 
 /**
  * شمارهٔ موبایل *اختیاری* است و هیچوقت معنی «حساب کاربری» نمی‌دهد: پرسنل می‌تواند
- * شماره داشته باشد و حساب وقتینو نداشته باشد (و برعکس). ورودی آزاد است تا پیام
+ * شماره داشته باشد و حساب نوبتی نداشته باشد (و برعکس). ورودی آزاد است تا پیام
  * «نقص عدد» و «شمارهٔ ایران نیست» جدا بمانند.
  */
 export function validateEmployeePhone(value: string): string | null {

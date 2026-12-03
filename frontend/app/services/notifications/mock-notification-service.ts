@@ -4,8 +4,12 @@ import { MOCK_NOTIFICATIONS } from '~/services/mocks/extras'
 import type { NotificationService } from './notification-service'
 
 export class MockNotificationService implements NotificationService {
+  private readonly sessionCookie = tryUseNuxtApp()
+    ? useCookie<AuthSession | null>('wq_session')
+    : null
+
   private get userId(): string | null {
-    return useCookie<AuthSession | null>('wq_session').value?.user.id ?? null
+    return this.sessionCookie?.value?.user.id ?? null
   }
 
   private mine(): AppNotification[] {
@@ -29,5 +33,13 @@ export class MockNotificationService implements NotificationService {
     await delay(100)
     const item = MOCK_NOTIFICATIONS.find(n => n.id === id)
     if (item) item.isRead = true
+  }
+
+  async markAllRead(): Promise<void> {
+    await delay(100)
+    const id = this.userId
+    for (const item of MOCK_NOTIFICATIONS) {
+      if (item.userId === id) item.isRead = true
+    }
   }
 }

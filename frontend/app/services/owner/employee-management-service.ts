@@ -1,5 +1,6 @@
 import type { EntityId } from '~/types/common'
 import type { EmployeeInput, EmployeeStatus, ManagedEmployee } from '~/types/employee'
+import type { OwnerEmployeeInvite } from '~/types/employee-workspace'
 
 /**
  * قرارداد «مدیریت پرسنل یک کسب‌وکار» — نقش صاحب کسب‌وکار.
@@ -36,6 +37,16 @@ export interface EmployeeManagementService {
   assignServices: (businessId: EntityId, employeeId: EntityId, serviceIds: EntityId[]) => Promise<ManagedEmployee>
   /** حذف واقعی؛ اگر سیاست اجازه ندهد `ServiceError('CONFLICT')` با فارسی خوانا */
   remove: (businessId: EntityId, employeeId: EntityId) => Promise<void>
+  /** فهرست دعوت‌نامه‌های حساب کاربری برای این پرسنل */
+  listInvites: (businessId: EntityId, employeeId: EntityId) => Promise<OwnerEmployeeInvite[]>
+  /** ارسال/ایجاد دعوت‌نامهٔ تک‌بارمصرف متصل به شماره موبایل پرسنل */
+  createInvite: (
+    businessId: EntityId,
+    employeeId: EntityId,
+    input?: { phone?: string; expiresInHours?: number }
+  ) => Promise<OwnerEmployeeInvite>
+  /** لغو دعوت‌نامهٔ باز */
+  revokeInvite: (businessId: EntityId, employeeId: EntityId, inviteId: EntityId) => Promise<{ id: EntityId; revoked: boolean }>
   /**
    * بازنشانی تغییرات محلی به دادهٔ پایه — مخصوص ابزار توسعه (دکمهٔ /dev/design).
    * در حالت api چنین چیزی وجود ندارد؛ مصرف‌کنندهٔ UI آن را فقط با پرچم mock

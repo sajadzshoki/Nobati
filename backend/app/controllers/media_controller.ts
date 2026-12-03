@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
+import env from '#start/env'
 import { getObjectStorage } from '#services/storage/object_storage'
 
 /**
@@ -11,7 +12,7 @@ import { getObjectStorage } from '#services/storage/object_storage'
  */
 export default class MediaController {
   async show({ params, response }: HttpContext) {
-    if (app.inProduction) {
+    if (app.inProduction || env.get('NODE_ENV') === 'production') {
       return response.notFound({
         error: { code: 'NOT_FOUND', message: 'مسیر درخواست‌شده پیدا نشد.', field: null },
       })

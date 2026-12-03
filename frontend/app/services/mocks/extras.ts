@@ -40,7 +40,7 @@ export const MOCK_NOTIFICATIONS: AppNotification[] = [
     id: 'ntf_03',
     userId: 'usr_dev_sara',
     type: 'system',
-    title: 'به وقتینو خوش آمدید',
+    title: 'به نوبتی خوش آمدید',
     body: 'پروفایل خود را کامل کنید تا رزروها سریع‌تر انجام شود.',
     isRead: true,
     createdAt: isoIn(-30, 9, 0)

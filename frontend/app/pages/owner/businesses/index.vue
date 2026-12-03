@@ -22,13 +22,23 @@ const hasActivity = computed(() => items.value.some(o => o.metrics.todayCount > 
       subtitle="هر کسب‌وکاری که مدیر آن هستید"
     >
       <template #actions>
-        <WqIconButton
-          icon="i-lucide-rotate-ccw"
-          label="تازه‌سازی فهرست کسب‌وکارها"
-          class="size-12"
-          :loading="initializing"
-          @click="refresh()"
-        />
+        <div class="flex items-center gap-1.5">
+          <WqButton
+            to="/owner/businesses/new"
+            size="sm"
+            variant="primary"
+            icon="i-lucide-plus"
+          >
+            ثبت کسب‌وکار
+          </WqButton>
+          <WqIconButton
+            icon="i-lucide-rotate-ccw"
+            label="تازه‌سازی فهرست کسب‌وکارها"
+            class="size-11"
+            :loading="initializing"
+            @click="refresh()"
+          />
+        </div>
       </template>
     </AppPageHeader>
 

@@ -5,15 +5,15 @@ import AppException from '#exceptions/app_exception'
 import { normalizeIranianMobile } from '#utils/phone'
 import { generateNumericOtp, hashOtpCode, safeEqualHex } from '#utils/otp'
 import { getSmsProvider } from '#services/sms/sms_factory'
+import { verifyOtpLimiter } from '#utils/rate_limiter'
 import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
-import User from '#models/user'
+import User, { type UserCapability } from '#models/user'
 import OtpChallenge from '#models/otp_challenge'
+import { resolveAdminRole } from '#services/admin/system_admin'
+import ActivityService from '#services/analytics/activity_service'
 
-export type Capability =
-  | { kind: 'customer' }
-  | { kind: 'owner'; businessId: string }
-  | { kind: 'employee'; businessId: string; employeeId: string }
+export type Capability = UserCapability
 
 export default class AuthService {
   private pepper() {
@@ -46,7 +46,28 @@ export default class AuthService {
       ip,
     })
 
-    await getSmsProvider().sendOtp(phone, code)
+    try {
+      await getSmsProvider().sendOtp(phone, code)
+      if (
+        env.get('NODE_ENV') === 'development' &&
+        env.get('SMS_DRIVER') === 'fake' &&
+        !env.get('FAKE_OTP_CODE')
+      ) {
+        console.info(`[DEV OTP] phone=${phone} code=${code}`)
+      }
+    } catch (error) {
+      // Do not consume user's OTP request quota when SMS delivery fails.
+      await challenge.delete().catch(() => {})
+      throw error
+    }
+
+    await ActivityService.recordSafe({
+      eventType: 'auth.otp_requested',
+      entityType: 'otp_challenge',
+      entityId: challenge.requestId,
+      metadata: { phoneLast4: phone.slice(-4) },
+      ipAddress: ip,
+    })
 
     return {
       requestId: challenge.requestId,
@@ -54,7 +75,7 @@ export default class AuthService {
     }
   }
 
-  async verifyOtp(rawPhone: string, code: string, requestId: string) {
+  async verifyOtp(rawPhone: string, code: string, requestId: string, ip: string | null = null) {
     const phone = normalizeIranianMobile(rawPhone)
     if (!phone) {
       throw AppException.validation('شماره موبایل معتبر وارد کنید.', 'phone')
@@ -63,40 +84,131 @@ export default class AuthService {
       throw AppException.validation('کد تأیید را وارد کنید.', 'code')
     }
 
-    const challenge = await OtpChallenge.query().where('request_id', requestId).first()
-    if (!challenge || challenge.phone !== phone) {
-      throw AppException.validation('کد تأیید نامعتبر است.', 'code')
-    }
-    if (challenge.consumedAt) {
-      throw AppException.validation('این کد قبلاً استفاده شده است.', 'code')
-    }
-    if (challenge.expiresAt < DateTime.now()) {
-      throw AppException.validation('کد تأیید منقضی شده است.', 'code')
-    }
-    if (challenge.attempts >= challenge.maxAttempts) {
-      throw AppException.validation('تعداد تلاش‌ها بیش از حد مجاز است.', 'code')
+    if (!(this.allowDevFakeOtp() && env.get('FAKE_OTP_CODE'))) {
+      const windowMs = authPolicy.requestWindowMinutes * 60_000
+      verifyOtpLimiter.hit(
+        `verify:phone:${phone}`,
+        15,
+        windowMs,
+        'تعداد تلاش‌های بررسی کد بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.'
+      )
+      if (ip) {
+        verifyOtpLimiter.hit(
+          `verify:ip:${ip}`,
+          30,
+          windowMs,
+          'تعداد تلاش‌ها از این شبکه بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.'
+        )
+      }
     }
 
-    const expected = hashOtpCode(code.trim(), this.pepper())
-    if (!safeEqualHex(expected, challenge.codeHash)) {
-      challenge.attempts += 1
+    const verifyResult = await db.transaction(async (trx) => {
+      const challenge = await OtpChallenge.query({ client: trx })
+        .where('request_id', requestId)
+        .forUpdate()
+        .first()
+      if (!challenge || challenge.phone !== phone) {
+        return { ok: false as const, message: 'کد تأیید نامعتبر است.' }
+      }
+      if (challenge.consumedAt) {
+        return { ok: false as const, message: 'این کد قبلاً استفاده شده است.' }
+      }
+      if (challenge.expiresAt < DateTime.now()) {
+        return { ok: false as const, message: 'کد تأیید منقضی شده است.' }
+      }
+      if (challenge.attempts >= challenge.maxAttempts) {
+        return { ok: false as const, message: 'تعداد تلاش‌ها بیش از حد مجاز است.' }
+      }
+
+      const expected = hashOtpCode(code.trim(), this.pepper())
+      if (!safeEqualHex(expected, challenge.codeHash)) {
+        challenge.attempts += 1
+        await challenge.save()
+        return { ok: false as const, message: 'کد تأیید نادرست است.' }
+      }
+
+      challenge.consumedAt = DateTime.now()
       await challenge.save()
-      throw AppException.validation('کد تأیید نادرست است.', 'code')
+
+      const existing = await User.query({ client: trx }).where('phone', phone).first()
+      let isNewUser = false
+      let user: User
+      if (existing) {
+        if (existing.deletedAt) {
+          return {
+            ok: false as const,
+            blocked: 'deleted' as const,
+            message: 'حساب کاربری حذف شده است.',
+          }
+        }
+        if (existing.status === 'suspended') {
+          return {
+            ok: false as const,
+            blocked: 'suspended' as const,
+            message: 'حساب کاربری شما مسدود شده است.',
+          }
+        }
+        existing.lastLoginAt = DateTime.now()
+        await existing.save()
+        user = existing
+      } else {
+        isNewUser = true
+        user = await User.create(
+          {
+            id: newId(),
+            phone,
+            firstName: null,
+            lastName: null,
+            avatarUrl: null,
+            status: 'active',
+            lastLoginAt: DateTime.now(),
+            marketingOptIn: false,
+          },
+          { client: trx }
+        )
+      }
+
+      return { ok: true as const, user, isNewUser }
+    })
+
+    if (!verifyResult.ok) {
+      await ActivityService.recordSafe({
+        eventType: 'auth.login_failed',
+        metadata: {
+          reason: verifyResult.blocked ?? 'invalid_otp',
+          phoneLast4: phone.slice(-4),
+        },
+        ipAddress: ip,
+      })
+      if (verifyResult.blocked === 'suspended') {
+        throw AppException.forbidden(verifyResult.message)
+      }
+      if (verifyResult.blocked === 'deleted') {
+        throw AppException.unauthorized(verifyResult.message)
+      }
+      throw AppException.validation(verifyResult.message, 'code')
     }
+    const { user, isNewUser } = verifyResult
 
-    challenge.consumedAt = DateTime.now()
-    await challenge.save()
-
-    let user = await User.findBy('phone', phone)
-    if (!user) {
-      user = await User.create({
-        id: newId(),
-        phone,
-        firstName: null,
-        lastName: null,
-        avatarUrl: null,
+    if (isNewUser) {
+      await ActivityService.recordSafe({
+        userId: user.id,
+        eventType: 'user.registered',
+        entityType: 'user',
+        entityId: user.id,
+        metadata: { registrationSeq: user.registrationSeq ?? null },
+        ipAddress: ip,
       })
     }
+
+    await ActivityService.recordSafe({
+      userId: user.id,
+      eventType: 'auth.login_succeeded',
+      entityType: 'user',
+      entityId: user.id,
+      metadata: { isNewUser },
+      ipAddress: ip,
+    })
 
     const token = await User.accessTokens.create(user, ['*'], {
       expiresIn: authPolicy.accessTokenExpiresIn,
@@ -112,27 +224,40 @@ export default class AuthService {
     }
   }
 
-  async logout(user: User, tokenIdentifier: string | number | undefined) {
+  async logout(user: User, tokenIdentifier: string | number | undefined, ip: string | null = null) {
     if (tokenIdentifier !== undefined && tokenIdentifier !== null) {
       await User.accessTokens.delete(user, tokenIdentifier)
     }
+    await ActivityService.recordSafe({
+      userId: user.id,
+      eventType: 'auth.logout',
+      entityType: 'user',
+      entityId: user.id,
+      ipAddress: ip,
+    })
   }
 
   async serializeUser(user: User) {
-    const capabilities = await this.capabilitiesFor(user.id)
+    const capabilities = await this.capabilitiesFor(user.id, user)
     return {
       id: user.id,
       phone: user.phone,
+      email: user.email ?? null,
       firstName: user.firstName ?? '',
       lastName: user.lastName ?? '',
       avatarUrl: user.avatarUrl,
+      status: user.status ?? 'active',
+      marketingOptIn: Boolean(user.marketingOptIn),
+      registrationSeq: user.registrationSeq ?? null,
       capabilities,
       createdAt: user.createdAt.toISO()!,
     }
   }
 
-  async capabilitiesFor(userId: string): Promise<Capability[]> {
+  async capabilitiesFor(userId: string, loadedUser?: User): Promise<Capability[]> {
     const caps: Capability[] = [{ kind: 'customer' }]
+    const ownerBusinessIds = new Set<string>()
+    const employeePairs = new Map<string, { businessId: string; employeeId: string }>()
 
     const owned = await db
       .from('businesses')
@@ -140,16 +265,64 @@ export default class AuthService {
       .whereNull('deleted_at')
       .select('id')
     for (const row of owned) {
-      caps.push({ kind: 'owner', businessId: row.id })
+      ownerBusinessIds.add(row.id)
     }
 
     const employed = await db
       .from('employees')
-      .where('user_id', userId)
-      .whereNull('deleted_at')
-      .select('id', 'business_id')
+      .join('businesses', 'businesses.id', 'employees.business_id')
+      .where('employees.user_id', userId)
+      .whereNull('employees.deleted_at')
+      .whereNull('businesses.deleted_at')
+      .select('employees.id as employeeId', 'employees.business_id as businessId')
     for (const row of employed) {
-      caps.push({ kind: 'employee', businessId: row.business_id, employeeId: row.id })
+      employeePairs.set(row.employeeId, {
+        businessId: row.businessId,
+        employeeId: row.employeeId,
+      })
+    }
+
+    const members = await db
+      .from('business_members')
+      .join('businesses', 'businesses.id', 'business_members.business_id')
+      .where('business_members.user_id', userId)
+      .whereNull('businesses.deleted_at')
+      .select(
+        'business_members.role',
+        'business_members.business_id as businessId',
+        'business_members.employee_id as employeeId'
+      )
+    for (const row of members) {
+      if (row.role === 'owner') {
+        ownerBusinessIds.add(row.businessId)
+      } else if (row.role === 'employee' && row.employeeId && !employeePairs.has(row.employeeId)) {
+        const activeEmployee = await db
+          .from('employees')
+          .where('id', row.employeeId)
+          .whereNull('deleted_at')
+          .first()
+        if (activeEmployee) {
+          employeePairs.set(row.employeeId, {
+            businessId: row.businessId,
+            employeeId: row.employeeId,
+          })
+        }
+      }
+    }
+
+    for (const businessId of ownerBusinessIds) {
+      caps.push({ kind: 'owner', businessId })
+    }
+    for (const pair of employeePairs.values()) {
+      caps.push({ kind: 'employee', businessId: pair.businessId, employeeId: pair.employeeId })
+    }
+
+    const userRecord = loadedUser ?? (await User.find(userId))
+    if (userRecord) {
+      const adminRole = resolveAdminRole(userRecord)
+      if (adminRole) {
+        caps.push({ kind: 'admin', role: adminRole })
+      }
     }
 
     return caps

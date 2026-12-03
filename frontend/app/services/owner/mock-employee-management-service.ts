@@ -8,6 +8,7 @@ import type {
   EmployeeStatus,
   ManagedEmployee
 } from '~/types/employee'
+import type { OwnerEmployeeInvite } from '~/types/employee-workspace'
 import type { BookableService } from '~/types/service'
 import { allMockBookings } from '~/services/mocks/bookings'
 import {
@@ -17,6 +18,11 @@ import {
   persistBusinessEmployeeStatus,
   resolveBusinessEmployees
 } from '~/services/mocks/employee-state'
+import {
+  listMockInvitesForEmployee,
+  revokeMockInvite,
+  saveMockInvite
+} from '~/services/mocks/employee-invite-state'
 import { resolveBusinessServices } from '~/services/mocks/service-state'
 import { DEV_USERS } from '~/services/mocks/users'
 import { ServiceError } from '~/utils/errors'
@@ -293,6 +299,61 @@ export class MockEmployeeManagementService implements EmployeeManagementService 
       throw ServiceError.conflict(policy.hint ?? 'این نفر فعلاً قابل حذف نیست.')
     }
     persistBusinessEmployeeRemoval(business.id, employee)
+  }
+
+  async listInvites(businessId: EntityId, employeeId: EntityId): Promise<OwnerEmployeeInvite[]> {
+    await delay(150)
+    const business = await resolveOwnedBusiness(this.auth, businessId)
+    this.findEmployee(business.id, employeeId)
+    return listMockInvitesForEmployee(business.id, employeeId)
+  }
+
+  async createInvite(
+    businessId: EntityId,
+    employeeId: EntityId,
+    input?: { phone?: string; expiresInHours?: number }
+  ): Promise<OwnerEmployeeInvite> {
+    await delay(250)
+    const business = await resolveOwnedBusiness(this.auth, businessId)
+    const employee = this.findEmployee(business.id, employeeId)
+    if (employee.userId) {
+      throw ServiceError.conflict('این پرسنل هم‌اکنون به یک حساب متصل است.')
+    }
+    const phone = input?.phone?.trim() || employee.phone?.trim() || ''
+    if (!/^09\d{9}$/.test(phone)) {
+      throw ServiceError.validation('شماره موبایل معتبر (مثلاً ۰۹۱۲۳۴۵۶۷۸۹) وارد کنید.')
+    }
+    const hours = Math.min(Math.max(input?.expiresInHours ?? 72, 1), 168)
+    const now = Date.now()
+    const record = {
+      id: `inv_${now.toString(36)}`,
+      token: `tok_${Math.random().toString(36).slice(2)}`,
+      businessId: business.id,
+      businessName: business.name,
+      employeeId: employee.id,
+      employeeName: employeeDisplayName(employee),
+      phone,
+      expiresAt: new Date(now + hours * 3600_000).toISOString(),
+      acceptedAt: null,
+      revokedAt: null,
+      status: 'pending' as const,
+      createdAt: new Date(now).toISOString()
+    }
+    saveMockInvite(record)
+    persistBusinessEmployee(business.id, { ...employee, phone, updatedAt: new Date(now).toISOString() })
+    return record
+  }
+
+  async revokeInvite(
+    businessId: EntityId,
+    employeeId: EntityId,
+    inviteId: EntityId
+  ): Promise<{ id: EntityId; revoked: boolean }> {
+    await delay(200)
+    const business = await resolveOwnedBusiness(this.auth, businessId)
+    this.findEmployee(business.id, employeeId)
+    revokeMockInvite(business.id, inviteId)
+    return { id: inviteId, revoked: true }
   }
 
   async resetLocalChanges(): Promise<void> {

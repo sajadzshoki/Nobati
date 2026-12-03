@@ -15,7 +15,7 @@ definePageMeta({ access: 'auth' })
 useHead({ title: 'پروفایل' })
 
 const { profile, initializing, error, load } = useUserProfile()
-const { availableModes, currentMode, canSwitchMode, modeContextLabel } = useUserMode()
+const { availableModes, currentMode, canSwitchMode, modeContextLabel, isAdmin } = useUserMode()
 const { count: savedCount } = useSavedBusinesses()
 const { confirmOpen, pending: logoutPending, request: askLogout, confirmLogout, cancel } = useLogout()
 const { label: themeLabel } = useThemePreference()
@@ -89,6 +89,12 @@ const modeLabel = computed(() => {
       <!-- تنظیمات برنامه -->
       <SettingsSection v-if="!initializing" title="تنظیمات">
         <SettingsRow
+          to="/invites"
+          icon="i-lucide-mail"
+          title="دعوت‌نامه‌های همکاری"
+          subtitle="مشاهده و پذیرش دعوت کسب‌وکارها برای کارمندان"
+        />
+        <SettingsRow
           to="/settings"
           icon="i-lucide-palette"
           title="ظاهر و حالت نمایش"
@@ -107,6 +113,13 @@ const modeLabel = computed(() => {
           :subtitle="`${toFaDigits(availableModes.length)} قابلیت فعال روی یک حساب`"
           :value="modeLabel"
           @click="modeSwitcherOpen = true"
+        />
+        <SettingsRow
+          v-if="isAdmin"
+          to="/admin"
+          icon="i-lucide-shield"
+          title="پنل مدیریت سیستم"
+          subtitle="مدیریت کاربران، کسب‌وکارها، نوبت‌ها و استردادها"
         />
         <template #footer>
           فهرست نشان‌شده‌های شما: {{ toFaDigits(savedCount) }} کسب‌وکار — از تب

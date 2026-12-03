@@ -1,6 +1,6 @@
 # لایهٔ اتصال به API واقعی (`app/services/api`)
 
-مرجع endpointها: `D:\dev\vaqtino-back\docs\API-IMPLEMENTATION.md`. این سند فقط
+مرجع endpointها: `D:\dev\nobati-back\docs\API-IMPLEMENTATION.md`. این سند فقط
 سمت فرانت‌اند را نگاشت می‌کند — کدام کلاس `Api*Service` کدام endpoint را
 صدا می‌زند و وضعیتش چیست.
 
@@ -44,7 +44,7 @@
 3. زرین‌پال → **فقط** `GET /payments/zarinpal/callback` بک‌اند (Authority/Status ورودی بررسی‌اند)
 4. بک‌اند verify می‌کند و به آدرس کلاینت با **فقط** `rid` opaque ریدایرکت می‌کند:
    - وب: `{FRONTEND_URL}/payments/return?rid=…`
-   - native: `{APP_DEEP_LINK_BASE}/payments/return?rid=…` (مثلاً `vaqtino://…`)
+   - native: `{APP_DEEP_LINK_BASE}/payments/return?rid=…` (مثلاً `nobati://…`)
 5. صفحهٔ `/payments/return` با `getById`/`verify` وضعیت را از API می‌خواند — نه از Status درگاه
 6. موفقیت → `/booking/success?id=<bookingId>` فقط وقتی `status === paid`
 

@@ -104,7 +104,7 @@ export function dayContext(query: DayQuery): DayContext {
 
   const business = MOCK_BUSINESSES.find(b => b.id === query.businessId)
   if (!business) {
-    return { ...base, status: 'unavailable', message: 'چنین کسب‌وکاری در وقتینو ثبت نشده است.' }
+    return { ...base, status: 'unavailable', message: 'چنین کسب‌وکاری در نوبتی ثبت نشده است.' }
   }
 
   const businessDays = resolveBusinessSchedule(business.id).days

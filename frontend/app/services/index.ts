@@ -12,13 +12,16 @@ import { MockBookingService } from './bookings/mock-booking-service'
 import { ApiBookingService } from './bookings/api-booking-service'
 import type { NotificationService } from './notifications/notification-service'
 import { MockNotificationService } from './notifications/mock-notification-service'
-import { UnavailableNotificationService } from './notifications/unavailable-notification-service'
+import { ApiNotificationService } from './notifications/api-notification-service'
 import type { FavoriteService } from './favorites/favorite-service'
 import { MockFavoriteService } from './favorites/mock-favorite-service'
 import { ApiFavoriteService } from './favorites/api-favorite-service'
 import type { ReviewService } from './reviews/review-service'
 import { MockReviewService } from './reviews/mock-review-service'
-import { UnavailableReviewService } from './reviews/unavailable-review-service'
+import { ApiReviewService } from './reviews/api-review-service'
+import { ApiSupportService, MockSupportService, type SupportService } from './content/support-service'
+import { ApiDiscountService, MockDiscountService, type DiscountService } from './content/discount-service'
+import { ApiBannerService, MockBannerService, type BannerService } from './content/banner-service'
 import type { ChatService } from './chat/chat-service'
 import { MockChatService } from './chat/mock-chat-service'
 import { UnavailableChatService } from './chat/unavailable-chat-service'
@@ -43,8 +46,15 @@ import { ApiAvailabilityManagementService } from './owner/api-availability-manag
 import type { PaymentService } from './payments/payment-service'
 import { MockPaymentService } from './payments/mock-payment-service'
 import { ApiPaymentService } from './payments/api-payment-service'
+import type { EmployeeWorkspaceService } from './employee/employee-workspace-service'
+import { MockEmployeeWorkspaceService } from './employee/mock-employee-workspace-service'
+import { ApiEmployeeWorkspaceService } from './employee/api-employee-workspace-service'
+import type { AdminService } from './admin/admin-service'
+import { MockAdminService } from './admin/mock-admin-service'
+import { ApiAdminService } from './admin/api-admin-service'
 import { ApiHttpClient } from './api/http-client'
 import { ApiTokenStore } from './api/token-store'
+import { isNativePlatform } from '~/utils/capacitor'
 
 /**
  * کارخانهٔ سرویس‌ها — تنها نقطهٔ تصمیم «mock یا API واقعی».
@@ -79,6 +89,16 @@ export interface AppServices {
   availability: AvailabilityService
   /** پرداخت آنلاین (زرین‌پال) — فقط حالت api واقعی است؛ mock خطای صریح می‌دهد */
   payments: PaymentService
+  /** فضای کاری کارمند و پذیرش دعوت‌نامهٔ همکاری */
+  employeeWorkspace: EmployeeWorkspaceService
+  /** پنل مدیریت متمرکز سیستم */
+  admin: AdminService
+  /** تیکت‌های پشتیبانی مشتری */
+  support: SupportService
+  /** اعتبارسنجی کد تخفیف و بسته‌های کاربر */
+  discounts: DiscountService
+  /** بنرهای تبلیغاتی و اطلاع‌رسانی */
+  banners: BannerService
 }
 
 export function createServices(): AppServices {
@@ -86,12 +106,17 @@ export function createServices(): AppServices {
 
   if (config.public.apiMode === 'api') {
     const tokenStore = new ApiTokenStore()
+    const ssrCookieHeaders = import.meta.server ? useRequestHeaders(['cookie']) : undefined
     const http = new ApiHttpClient(
       import.meta.server
         ? (config.apiInternalBaseUrl || config.public.apiBaseUrl)
         : config.public.apiBaseUrl,
       () => tokenStore.getToken(),
-      () => tokenStore.clear()
+      () => tokenStore.clear(),
+      () => ({
+        'X-Client-Platform': isNativePlatform() ? 'native' : 'web',
+        ...(ssrCookieHeaders?.cookie ? { cookie: ssrCookieHeaders.cookie } : {}),
+      })
     )
 
     const auth = new ApiAuthService(http, tokenStore)
@@ -102,18 +127,22 @@ export function createServices(): AppServices {
       users: new ApiUserService(http, auth, avatars),
       businesses: new ApiBusinessService(http),
       bookings: new ApiBookingService(http),
-      // بدون endpoint — empty صادقانه، نه دادهٔ ساختگی mock
-      notifications: new UnavailableNotificationService(),
+      notifications: new ApiNotificationService(http),
       favorites: new ApiFavoriteService(http),
       avatars,
       owner: new ApiOwnerService(http),
       serviceManagement: new ApiServiceManagementService(http),
       employeeManagement: new ApiEmployeeManagementService(http),
       availabilityManagement: new ApiAvailabilityManagementService(http),
-      reviews: new UnavailableReviewService(),
+      reviews: new ApiReviewService(http),
       chat: new UnavailableChatService(),
       availability: new ApiAvailabilityService(http),
-      payments: new ApiPaymentService(http)
+      payments: new ApiPaymentService(http),
+      employeeWorkspace: new ApiEmployeeWorkspaceService(http),
+      admin: new ApiAdminService(http),
+      support: new ApiSupportService(http),
+      discounts: new ApiDiscountService(http),
+      banners: new ApiBannerService(http)
     }
   }
 
@@ -137,6 +166,11 @@ export function createServices(): AppServices {
     reviews: new MockReviewService(),
     chat: new MockChatService(),
     availability: new MockAvailabilityService(),
-    payments: new MockPaymentService()
+    payments: new MockPaymentService(),
+    employeeWorkspace: new MockEmployeeWorkspaceService(auth),
+    admin: new MockAdminService(auth),
+    support: new MockSupportService(),
+    discounts: new MockDiscountService(),
+    banners: new MockBannerService()
   }
 }

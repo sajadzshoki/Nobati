@@ -1,4 +1,4 @@
-import type { AppUser } from '~/types/user'
+import type { AdminRole, AppUser, UserCapability } from '~/types/user'
 
 /**
  * سناریوهای کاربر توسعه — نگاشت «شمارهٔ موبایل توسعه → پروفایل قابلیت‌ها».
@@ -7,17 +7,54 @@ import type { AppUser } from '~/types/user'
  *   09111111111 → فقط مشتری
  *   09222222222 → مشتری + صاحب یک کسب‌وکار (باشگاه انرژی)
  *   09333333333 → مشتری + کارمند (کلینیک پارس)
- *   09123456789 → هر سه قابلیت (پیش‌فرض) + صاحب دو کسب‌وکار (نارنج و آینه)
- *   هر شمارهٔ دیگر → کاربر جدید با قابلیت مشتری (شبیه‌سازی ثبت‌نام تازه)
+ *   09123456789 → هر سه قابلیت (پیش‌فرض) + صاحب دو کسب‌وکار (نارنج و آینه) + مدیر کل (super_admin)
+ *   هر شمارهٔ دیگر → کاربر جدید با قابلیت مشتری (یا نقش مدیرِ افزوده‌شده در پنل)
  */
 
 export const DEV_PHONE_CUSTOMER = '09111111111'
 export const DEV_PHONE_OWNER = '09222222222'
 export const DEV_PHONE_EMPLOYEE = '09333333333'
 export const DEV_PHONE_ALL = '09123456789'
+export const DEV_PHONE_ADMIN = DEV_PHONE_ALL
 
 /** پیش‌فرض نمایش در صفحهٔ ورود توسعه */
 export const DEFAULT_DEV_PHONE = DEV_PHONE_ALL
+
+const MOCK_ADMIN_ROLES_KEY = 'wq:mock-admin-roles'
+const memoryAdminRoles = new Map<string, AdminRole | null>()
+
+function readStoredMockAdminRoles(): Record<string, AdminRole | null> {
+  if (!import.meta.client) return {}
+  try {
+    const raw = window.localStorage.getItem(MOCK_ADMIN_ROLES_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, AdminRole | null>) : {}
+  }
+  catch {
+    return {}
+  }
+}
+
+export function setMockAdminRole(phone: string, role: AdminRole | null): void {
+  memoryAdminRoles.set(phone, role)
+  if (!import.meta.client) return
+  try {
+    const current = readStoredMockAdminRoles()
+    current[phone] = role
+    window.localStorage.setItem(MOCK_ADMIN_ROLES_KEY, JSON.stringify(current))
+  }
+  catch {
+    // ignore storage errors
+  }
+}
+
+export function getMockAdminRoleOverride(phone: string): AdminRole | null | undefined {
+  if (memoryAdminRoles.has(phone)) return memoryAdminRoles.get(phone)
+  const stored = readStoredMockAdminRoles()
+  if (phone in stored) return stored[phone]
+  return undefined
+}
 
 const BASE = { avatarUrl: null as string | null }
 
@@ -67,23 +104,34 @@ export const DEV_USERS: Record<string, AppUser> = {
       // — سناریوی «صاحب چند کسب‌وکار» که فاز ۸ حول آن ساخته شد
       { kind: 'owner', businessId: 'biz_narenj' },
       { kind: 'owner', businessId: 'biz_ayeneh' },
-      { kind: 'employee', businessId: 'biz_pars', employeeId: 'emp_sara_pars' }
+      { kind: 'employee', businessId: 'biz_pars', employeeId: 'emp_sara_pars' },
+      { kind: 'admin', role: 'super_admin' }
     ],
     createdAt: '2025-11-02T08:30:00.000Z'
   }
 }
 
-/** کاربر شمارهٔ ناشناخته = ثبت‌نامی تازه با قابلیت مشتری. */
+function applyAdminRoleOverride(user: AppUser): AppUser {
+  const override = getMockAdminRoleOverride(user.phone)
+  if (override === undefined) return user
+  const baseCaps = user.capabilities.filter((c): c is Exclude<UserCapability, { kind: 'admin' }> => c.kind !== 'admin')
+  return {
+    ...user,
+    capabilities: override ? [...baseCaps, { kind: 'admin', role: override }] : baseCaps
+  }
+}
+
+/** کاربر شمارهٔ ناشناخته = ثبت‌نامی تازه با قابلیت مشتری (یا نقش ادمینِ ذخیره‌شده). */
 export function devUserForPhone(phone: string): AppUser {
   const known = DEV_USERS[phone]
-  if (known) return { ...known }
-  return {
+  if (known) return applyAdminRoleOverride({ ...known, capabilities: [...known.capabilities] })
+  return applyAdminRoleOverride({
     id: `usr_dev_${phone}`,
     phone,
     firstName: 'کاربر',
-    lastName: 'وقتینو',
+    lastName: 'نوبتی',
     avatarUrl: null,
     capabilities: [{ kind: 'customer' }],
     createdAt: new Date().toISOString()
-  }
+  })
 }

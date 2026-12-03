@@ -82,13 +82,15 @@ export class ApiHttpClient {
   constructor(
     private readonly baseUrl: string,
     private readonly getToken: () => Promise<string | null>,
-    private readonly onUnauthorized?: () => Promise<void>
+    private readonly onUnauthorized?: () => Promise<void>,
+    private readonly getExtraHeaders?: () => Record<string, string>
   ) {}
 
   async request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
     const token = await this.getToken()
     const headers: Record<string, string> = {
       Accept: 'application/json',
+      ...(this.getExtraHeaders ? this.getExtraHeaders() : {}),
       ...options.headers
     }
     if (token) headers.Authorization = `Bearer ${token}`

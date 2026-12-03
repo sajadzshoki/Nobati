@@ -3,12 +3,16 @@
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
-const SDK = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
-const ADB = path.join(SDK, 'platform-tools', 'adb.exe')
-const PKG = 'app.vaqtino.mobile'
-const DUMP = path.join('D:', 'dev', 'vaqtino', 'android-ui-run.xml')
+const DEFAULT_SDK = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk')
+  : path.join(os.homedir(), 'Android', 'Sdk')
+const SDK = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || DEFAULT_SDK
+const ADB = process.env.ADB_PATH || path.join(SDK, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb')
+const PKG = 'app.nobati.mobile'
+const DUMP = process.env.ANDROID_UI_DUMP || path.join(os.tmpdir(), 'nobati-android-ui-run.xml')
 const PHONE = '09127777777'
 const OTP = '1234'
 
@@ -23,7 +27,7 @@ function adb(...args) {
   }
 }
 function sleep(ms) {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', `Start-Sleep -Milliseconds ${ms}`], { stdio: 'ignore' })
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 function dumpUi() {
   adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')

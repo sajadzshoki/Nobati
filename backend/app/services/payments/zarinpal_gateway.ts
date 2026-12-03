@@ -3,6 +3,17 @@ import app from '@adonisjs/core/services/app'
 import AppException from '#exceptions/app_exception'
 import { newId } from '#utils/id'
 import { fetchJson, HttpNetworkError, HttpTimeoutError } from '#utils/http_client'
+import fs from 'node:fs'
+import path from 'node:path'
+
+type FakeAuthorityState = {
+  amountRial: number
+  paid: boolean
+  refunded: boolean
+  refId?: string
+  refundRef?: string
+  forceVerifyFail?: boolean
+}
 
 export interface PaymentGateway {
   requestPayment(input: {
@@ -11,6 +22,7 @@ export interface PaymentGateway {
     callbackUrl: string
     metadata?: Record<string, string>
   }): Promise<{ authority: string; paymentUrl: string }>
+  checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string
   verifyPayment(input: {
     authority: string
     amountRial: number
@@ -32,39 +44,91 @@ export interface PaymentGateway {
  * is configured. Mirrors `FakeSmsProvider` / `FakeObjectStorage`.
  */
 export class FakeZarinpalGateway implements PaymentGateway {
-  authorities = new Map<
-    string,
-    { amountRial: number; paid: boolean; refunded: boolean; refId?: string; refundRef?: string }
-  >()
+  authorities = new Map<string, FakeAuthorityState>()
   /** When true, the next refundPayment call returns ok:false. */
   failNextRefund = false
+
+  private persistPath(): string | null {
+    if (app.inTest) return null
+    try {
+      return path.join(app.makePath('tmp'), 'fake-zarinpal-authorities.json')
+    } catch {
+      return null
+    }
+  }
+
+  constructor() {
+    this.loadFromDisk()
+  }
+
+  private loadFromDisk() {
+    const file = this.persistPath()
+    if (!file) return
+    try {
+      if (fs.existsSync(file)) {
+        const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, FakeAuthorityState>
+        for (const [k, v] of Object.entries(raw)) {
+          this.authorities.set(k, v)
+        }
+      }
+    } catch {
+      // Ignore corrupt dev cache
+    }
+  }
+
+  private saveToDisk() {
+    const file = this.persistPath()
+    if (!file) return
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(file, JSON.stringify(Object.fromEntries(this.authorities.entries())), 'utf8')
+    } catch {
+      // Ignore write failures in read-only environments
+    }
+  }
+
+  markVerifyFail(authority: string) {
+    const row = this.authorities.get(authority)
+    if (row) {
+      row.forceVerifyFail = true
+      this.saveToDisk()
+    }
+  }
+
+  checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string {
+    try {
+      const cb = new URL(input.callbackUrl)
+      const checkout = new URL('/payments/zarinpal/fake-checkout', cb.origin)
+      checkout.searchParams.set('Authority', input.authority)
+      checkout.searchParams.set('amount', String(input.amountRial))
+      return checkout.toString()
+    } catch {
+      return `/payments/zarinpal/fake-checkout?Authority=${encodeURIComponent(input.authority)}&amount=${encodeURIComponent(String(input.amountRial))}`
+    }
+  }
 
   async requestPayment(input: { amountRial: number; description: string; callbackUrl: string }) {
     const authority = `FAKE-${newId()}`
     this.authorities.set(authority, { amountRial: input.amountRial, paid: false, refunded: false })
-    // Serve an HTML checkout page (not a direct callback) so Custom Tabs / external
-    // browsers can show Pay / Cancel — mirroring a real gateway start-pay page.
-    let checkoutUrl: string
-    try {
-      const cb = new URL(input.callbackUrl)
-      const checkout = new URL('/payments/zarinpal/fake-checkout', cb.origin)
-      checkout.searchParams.set('Authority', authority)
-      checkout.searchParams.set('amount', String(input.amountRial))
-      checkoutUrl = checkout.toString()
-    } catch {
-      checkoutUrl = `${input.callbackUrl}?Authority=${authority}&Status=OK`
-    }
+    this.saveToDisk()
     return {
       authority,
-      paymentUrl: checkoutUrl,
+      paymentUrl: this.checkoutUrlFor({
+        authority,
+        amountRial: input.amountRial,
+        callbackUrl: input.callbackUrl,
+      }),
     }
   }
 
   async verifyPayment(input: { authority: string; amountRial: number }) {
     const row = this.authorities.get(input.authority)
-    if (!row || row.amountRial !== input.amountRial) return { ok: false }
+    if (!row || row.amountRial !== input.amountRial || row.forceVerifyFail) {
+      return { ok: false }
+    }
     row.paid = true
     row.refId = `REF-${newId().slice(0, 8)}`
+    this.saveToDisk()
     return { ok: true, refId: row.refId }
   }
 
@@ -86,6 +150,7 @@ export class FakeZarinpalGateway implements PaymentGateway {
     }
     row.refunded = true
     row.refundRef = `RFD-${newId().slice(0, 8)}`
+    this.saveToDisk()
     return { ok: true, refundRef: row.refundRef, raw: { refId: input.refId ?? null } }
   }
 }
@@ -137,6 +202,10 @@ export class ZarinpalGateway implements PaymentGateway {
 
   private get startPayBase(): string {
     return this.sandbox ? SANDBOX_STARTPAY_BASE : LIVE_STARTPAY_BASE
+  }
+
+  checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string {
+    return `${this.startPayBase}${input.authority}`
   }
 
   async requestPayment(input: {
@@ -243,6 +312,18 @@ let realGateway: ZarinpalGateway | null = null
  * otherwise the real Zarinpal REST v4 client.
  */
 export function getPaymentGateway(): PaymentGateway {
+  const isProd = app.inProduction || env.get('NODE_ENV') === 'production'
+  if (isProd) {
+    if (env.get('ZARINPAL_DRIVER') === 'fake' || !env.get('ZARINPAL_MERCHANT_ID')) {
+      throw AppException.server('پیکربندی درگاه پرداخت در محیط تولید معتبر نیست.')
+    }
+    realGateway ??= new ZarinpalGateway(
+      env.get('ZARINPAL_MERCHANT_ID')!,
+      env.get('ZARINPAL_SANDBOX') ?? false
+    )
+    return realGateway
+  }
+
   if (app.inTest || env.get('ZARINPAL_DRIVER') === 'fake' || !env.get('ZARINPAL_MERCHANT_ID')) {
     fakeGateway ??= new FakeZarinpalGateway()
     return fakeGateway

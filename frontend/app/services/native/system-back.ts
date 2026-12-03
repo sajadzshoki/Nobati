@@ -12,10 +12,9 @@
  * *کاملاً کلاینتی و لحظه‌ای* است: در SSR شیتی باز نیست. `useState` هم برای این
  * کار اضافه بود (و روی سرور بین درخواست‌ها شایع نمی‌شود، پس بی‌معناست).
  *
- * هیچ وابستگی native در این پروژه نصب نیست و نباید بشود: `@capacitor/app` در
- * زمان *بیلد* resolve نمی‌شود، پس با `@vite-ignore` و یک شناسهٔ متغیر import
- * می‌شود و اگر نبود، بی‌صدا «وب» فرض می‌شود. همان‌جا که ظرف‌ساز پروژه
- * Capacitor را اضافه کند، این فایل بدون تغییر باقی می‌ماند.
+ * `@capacitor/app` در `package.json` نصب است و به‌صورت ایستا import می‌شود
+ * تا در بستهٔ Capacitor اندروید به‌درستی bundle شود؛ در مرورگر وب/تست بدون
+ * محیط Capacitor بی‌صدا نادیده گرفته می‌شود.
  */
 export type SystemBackListener = () => void
 
@@ -41,15 +40,12 @@ function handleBack(): void {
 async function attachToPlatform(): Promise<void> {
   if (unsubscribeFromPlatform || !import.meta.client) return
   try {
-    const specifier = '@capacitor/app'
-    const mod = (await import(/* @vite-ignore */ specifier)) as {
-      App?: { addListener?: (event: 'backButton', cb: () => void) => Promise<{ remove: () => void }> }
-    }
+    const mod = await import('@capacitor/app')
     const listener = await mod.App?.addListener?.('backButton', handleBack)
     if (listener) unsubscribeFromPlatform = () => void listener.remove()
   }
   catch {
-    // پلاگین نصب نشده = محیط وب/توسعه؛ استک همچنان برای تست منطق باز می‌شود
+    // پلاگین در مرورگر عادی یا تست فعال نیست؛ استک همچنان کار می‌کند
     unsubscribeFromPlatform = null
   }
 }

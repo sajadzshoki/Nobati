@@ -2,12 +2,14 @@ import type { Business, BusinessCategory } from '~/types/business'
 import type { EntityId } from '~/types/common'
 import type { BookableEmployee } from '~/types/employee'
 import type { BookableService } from '~/types/service'
+import { readDeviceCoords } from '~/utils/device-coords'
 
 /**
  * مدیریت داده‌های صفحهٔ جزئیات کسب‌وکار.
  */
 export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
   const services = useServices()
+  const nuxtApp = tryUseNuxtApp()
 
   const id = computed(() => typeof businessId === 'string' ? businessId : businessId.value)
 
@@ -27,16 +29,18 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     error.value = false
 
     try {
-      const { readDeviceCoords } = await import('~/utils/device-coords')
       const coords = await readDeviceCoords()
-      // بارگذاری موازی
-      const [biz, categories, svcs, emps, nearbyList] = await Promise.all([
+      const fetchAll = () => Promise.all([
         services.businesses.getById(id.value),
         services.businesses.listCategories(),
         services.businesses.listServices(id.value),
         services.businesses.listEmployees(id.value),
         services.businesses.listNearby(coords ? { lat: coords.lat, lng: coords.lng } : {})
       ])
+      // بارگذاری موازی
+      const [biz, categories, svcs, emps, nearbyList] = await (
+        nuxtApp ? nuxtApp.runWithContext(fetchAll) : fetchAll()
+      )
 
       business.value = biz
       if (biz) {

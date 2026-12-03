@@ -27,7 +27,7 @@ const displayName = computed(() =>
   <div>
     <!-- ردیف بالا: لوگو + تم + سوییچر -->
     <div class="flex items-center justify-between gap-2">
-      <NuxtLink to="/" class="rounded-lg" aria-label="وقتینو — خانه">
+      <NuxtLink to="/" class="rounded-lg" aria-label="نوبتی — خانه">
         <AppLogo />
       </NuxtLink>
 
@@ -63,7 +63,7 @@ const displayName = computed(() =>
           <span aria-hidden="true"> 👋</span>
         </h1>
         <h1 v-else class="t-h1 text-foreground-strong">
-          به وقتینو خوش آمدید
+          به نوبتی خوش آمدید
         </h1>
         <p class="t-body-sm text-foreground-secondary mt-0.5">
           امروز دنبال چه خدماتی هستید؟
@@ -71,17 +71,13 @@ const displayName = computed(() =>
       </div>
 
       <!-- دکمهٔ اعلان -->
-      <button
-        type="button"
+      <NuxtLink
+        to="/notifications"
         class="pressable relative flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-foreground-secondary"
         aria-label="اعلان‌ها"
       >
         <UIcon name="i-lucide-bell" class="size-5" />
-        <span
-          class="absolute end-1 top-1 size-2 rounded-full bg-accent"
-          aria-hidden="true"
-        />
-      </button>
+      </NuxtLink>
     </div>
   </div>
 </template>

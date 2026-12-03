@@ -77,7 +77,7 @@ const block = computed(() => (props.scope === 'upcoming' ? bookingCancelBlock(pr
               {{ timeUntil }}
             </template>
             <template v-else-if="scope === 'upcoming'">
-              {{ bookingCancelBlockLabel(block ?? 'status') }}
+              {{ bookingCancelBlockLabel(block ?? 'status', booking.cancelMinMinutesBeforeStart) }}
             </template>
             <template v-else>
               {{ toFaDigits(booking.serviceDuration) }} دقیقه

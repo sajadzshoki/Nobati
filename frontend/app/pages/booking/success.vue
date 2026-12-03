@@ -9,9 +9,12 @@
  * مسیر موفقیت با `?id=` است؛ اگر id نبود یا نوبت به همین حساب مربوط نبود،
  * فهرست نوبت‌ها مقصد است (§۱۱ — بن‌بست نداریم).
  */
+import { openExternalUrl, paymentReturnClient } from '~/utils/capacitor'
+
 definePageMeta({ access: 'auth', tabbar: false, header: false })
 
 const route = useRoute()
+const toast = useAppToast()
 const services = useServices()
 
 const bookingId = computed(() => route.query.id as string)
@@ -23,6 +26,31 @@ const employeeName = ref<string>('')
 const categoryName = ref<string>('')
 const loading = ref(true)
 const error = ref<string | null>(null)
+const retryingPayment = ref(false)
+const pendingPaymentCookie = useCookie<string | null>('wq_pending_payment', {
+  default: () => null,
+  sameSite: 'lax',
+  maxAge: 60 * 60
+})
+
+async function retryPayment(): Promise<void> {
+  if (!booking.value) return
+  retryingPayment.value = true
+  try {
+    const idempotencyKey = `retry_${booking.value.id}_${Date.now()}`
+    const payment = await services.payments.initiate(booking.value.id, idempotencyKey, {
+      returnClient: paymentReturnClient()
+    })
+    pendingPaymentCookie.value = payment.id
+    await openExternalUrl(payment.paymentUrl)
+  }
+  catch (err) {
+    toast.error(toServiceError(err).message || 'شروع پرداخت آنلاین ممکن نشد.')
+  }
+  finally {
+    retryingPayment.value = false
+  }
+}
 
 /** خواندن رسید: یک بار در mount و هر بار که کاربر «تلاش مجدد» می‌زند. */
 
@@ -125,11 +153,23 @@ function formatTime(iso: string): string {
         class="flex-1"
         icon="i-lucide-credit-card"
         title="در انتظار تکمیل پرداخت"
-        description="این نوبت هنوز پرداخت نشده و نگه‌داشته نمی‌ماند. اگر پرداخت را تکمیل نکرده‌اید، از فهرست نوبت‌ها دوباره تلاش کنید."
+        description="این نوبت هنوز پرداخت نشده و در صورت عدم تکمیل پرداخت به‌صورت خودکار لغو می‌شود."
       >
-        <WqButton to="/bookings" icon="i-lucide-list" class="mt-1 min-h-12">
-          فهرست نوبت‌ها
-        </WqButton>
+        <div class="mt-2 flex w-full max-w-xs flex-col gap-2">
+          <WqButton
+            variant="primary"
+            block
+            icon="i-lucide-credit-card"
+            class="min-h-12"
+            :loading="retryingPayment"
+            @click="retryPayment"
+          >
+            تکمیل پرداخت
+          </WqButton>
+          <WqButton to="/bookings" variant="secondary" block icon="i-lucide-list" class="min-h-12">
+            فهرست نوبت‌ها
+          </WqButton>
+        </div>
       </AppEmptyState>
 
       <!-- موفقیت -->

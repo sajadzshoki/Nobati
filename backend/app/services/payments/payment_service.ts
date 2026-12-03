@@ -7,6 +7,7 @@ import Booking from '#models/booking'
 import bookingConfig from '#config/booking'
 import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
+import ActivityService from '#services/analytics/activity_service'
 import {
   getPaymentGateway,
   FakeZarinpalGateway,
@@ -33,17 +34,29 @@ export default class PaymentService {
     idempotencyKey: string,
     options?: { returnClient?: 'web' | 'native' }
   ) {
-    const existing = await Payment.findBy('idempotency_key', idempotencyKey)
+    const existing = await Payment.query()
+      .where('user_id', userId)
+      .where('idempotency_key', idempotencyKey)
+      .first()
     if (existing) {
+      if (existing.bookingId !== bookingId) {
+        throw AppException.conflict(
+          'IDEMPOTENCY_CONFLICT',
+          'کلید ایدمپوتنسی قبلاً برای نوبت دیگری استفاده شده است.'
+        )
+      }
       return this.toDto(existing, await this.paymentUrlFor(existing))
     }
 
     const booking = await Booking.find(bookingId)
-    if (!booking || booking.customerId !== userId) {
-      throw AppException.notFound('نوبت برای پرداخت پیدا نشد.')
-    }
-    if (booking.paymentStatus === 'paid') {
-      throw AppException.conflict('ALREADY_PAID', 'این نوبت قبلاً پرداخت شده است.')
+    this.assertBookingPayable(booking, userId)
+
+    const active = await Payment.query()
+      .where('booking_id', booking.id)
+      .whereIn('status', ['initiated', 'redirecting'])
+      .first()
+    if (active) {
+      return this.toDto(active, await this.paymentUrlFor(active))
     }
 
     const returnClient = options?.returnClient === 'native' ? 'native' : 'web'
@@ -54,19 +67,47 @@ export default class PaymentService {
     const gateway = getPaymentGateway()
     const requested = await gateway.requestPayment({
       amountRial,
-      description: `Waqtino booking ${booking.id}`,
+      description: `nobati booking ${booking.id}`,
       callbackUrl,
       metadata: { bookingId: booking.id },
     })
 
     const payment = await db.transaction(async (trx) => {
+      const lockedBooking = await Booking.query({ client: trx })
+        .where('id', bookingId)
+        .forUpdate()
+        .first()
+      this.assertBookingPayable(lockedBooking, userId)
+
+      const raceIdem = await Payment.query({ client: trx })
+        .where('user_id', userId)
+        .where('idempotency_key', idempotencyKey)
+        .first()
+      if (raceIdem) {
+        if (raceIdem.bookingId !== bookingId) {
+          throw AppException.conflict(
+            'IDEMPOTENCY_CONFLICT',
+            'کلید ایدمپوتنسی قبلاً برای نوبت دیگری استفاده شده است.'
+          )
+        }
+        return raceIdem
+      }
+
+      const raceActive = await Payment.query({ client: trx })
+        .where('booking_id', lockedBooking.id)
+        .whereIn('status', ['initiated', 'redirecting'])
+        .first()
+      if (raceActive) {
+        return raceActive
+      }
+
       const row = await Payment.create(
         {
           id: newId(),
-          bookingId: booking.id,
+          bookingId: lockedBooking.id,
           userId,
-          amountToman,
-          amountRial,
+          amountToman: lockedBooking.priceToman,
+          amountRial: lockedBooking.priceToman * 10,
           authority: requested.authority,
           refId: null,
           status: 'redirecting',
@@ -74,7 +115,7 @@ export default class PaymentService {
           idempotencyKey,
           paidAt: null,
           expiresAt:
-            booking.holdExpiresAt ??
+            lockedBooking.holdExpiresAt ??
             DateTime.now().plus({ minutes: bookingConfig.pendingHoldMinutes }),
           metadata: { returnClient },
         },
@@ -90,13 +131,45 @@ export default class PaymentService {
         },
         { client: trx }
       )
-      booking.useTransaction(trx)
-      booking.paymentStatus = 'pending'
-      await booking.save()
+      lockedBooking.paymentStatus = 'pending'
+      await lockedBooking.save()
       return row
     })
 
-    return this.toDto(payment, requested.paymentUrl)
+    await ActivityService.recordSafe({
+      userId,
+      eventType: 'payment.initiated',
+      entityType: 'payment',
+      entityId: payment.id,
+      metadata: {
+        bookingId: payment.bookingId,
+        amountToman: payment.amountToman,
+        returnClient,
+      },
+    })
+
+    return this.toDto(payment, await this.paymentUrlFor(payment))
+  }
+
+  private assertBookingPayable(
+    booking: Booking | null,
+    userId: string
+  ): asserts booking is Booking {
+    if (!booking || booking.customerId !== userId) {
+      throw AppException.notFound('نوبت برای پرداخت پیدا نشد.')
+    }
+    if (booking.paymentStatus === 'paid') {
+      throw AppException.conflict('ALREADY_PAID', 'این نوبت قبلاً پرداخت شده است.')
+    }
+    if (booking.status !== 'pending' || booking.paymentStatus !== 'pending') {
+      throw AppException.conflict('INVALID_STATUS', 'این نوبت در وضعیت قابل پرداخت نیست.')
+    }
+    if (booking.holdExpiresAt && booking.holdExpiresAt < DateTime.now()) {
+      throw AppException.conflict('HOLD_EXPIRED', 'مهلت پرداخت این نوبت تمام شده است.')
+    }
+    if (booking.priceToman <= 0) {
+      throw AppException.validation('مبلغ نوبت برای پرداخت آنلاین نامعتبر است.', 'bookingId')
+    }
   }
 
   /**
@@ -107,9 +180,9 @@ export default class PaymentService {
     const meta = (payment.metadata ?? {}) as { returnClient?: string }
     const rid = encodeURIComponent(payment.id)
     if (meta.returnClient === 'native') {
-      const deep = env.get('APP_DEEP_LINK_BASE') || 'vaqtino://'
+      const deep = env.get('APP_DEEP_LINK_BASE') || 'nobati://'
       const base = deep.replace(/\/?$/, '')
-      // vaqtino://payments/return?rid=…
+      // nobati://payments/return?rid=…
       return `${base}/payments/return?rid=${rid}`
     }
     const frontend = env.get('FRONTEND_URL')
@@ -121,24 +194,18 @@ export default class PaymentService {
 
   /**
    * HTML bridge for Custom Tabs / external browsers that cannot follow a raw
-   * 302 to a custom scheme (`vaqtino://`). User tap + JS location.replace both
+   * 302 to a custom scheme (`nobati://`). User tap + JS location.replace both
    * hand off to the installed app.
    */
   buildNativeReturnHtml(deepLink: string): string {
-    const safeHref = deepLink
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-    const safeJs = deepLink
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, "\\'")
-      .replace(/</g, '\\u003c')
+    const safeHref = deepLink.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+    const safeJs = deepLink.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '\\u003c')
     return `<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>بازگشت به وقتینو</title>
+  <title>بازگشت به نوبتی</title>
   <style>
     body { font-family: sans-serif; max-width: 28rem; margin: 2rem auto; padding: 0 1rem; text-align: center; }
     a.btn { display: inline-block; margin-top: 1.25rem; padding: 0.9rem 1.4rem; border-radius: 0.75rem;
@@ -147,8 +214,8 @@ export default class PaymentService {
 </head>
 <body>
   <h1>پرداخت ثبت شد</h1>
-  <p>در حال بازگشت به اپلیکیشن وقتینو…</p>
-  <p><a class="btn" id="open" href="${safeHref}">بازگشت به وقتینو</a></p>
+  <p>در حال بازگشت به اپلیکیشن نوبتی…</p>
+  <p><a class="btn" id="open" href="${safeHref}">بازگشت به نوبتی</a></p>
   <script>
     (function () {
       var target = '${safeJs}';
@@ -185,7 +252,36 @@ export default class PaymentService {
       return this.toDto(payment)
     }
 
+    const gateway = getPaymentGateway()
+    const isFakeMode =
+      env.get('NODE_ENV') !== 'production' &&
+      (env.get('ZARINPAL_DRIVER') === 'fake' || gateway instanceof FakeZarinpalGateway)
+
+    if (isFakeMode && status === 'VERIFY_FAIL' && gateway instanceof FakeZarinpalGateway) {
+      gateway.markVerifyFail(authority)
+      return this.verify(payment.id, payment.userId, true)
+    }
+
+    if (isFakeMode && status === 'NEEDS_REFUND') {
+      const bookingRow = await Booking.find(payment.bookingId)
+      if (bookingRow && bookingRow.status === 'pending') {
+        bookingRow.holdExpiresAt = DateTime.now().minus({ minutes: 5 })
+        await bookingRow.save()
+      }
+      return this.verify(payment.id, payment.userId, true)
+    }
+
     if (status !== 'OK') {
+      const booking = await Booking.find(payment.bookingId)
+      const holdStillValid = Boolean(
+        booking &&
+        booking.status === 'pending' &&
+        booking.holdExpiresAt &&
+        booking.holdExpiresAt > DateTime.now()
+      )
+      if (holdStillValid) {
+        return this.failPaymentKeepHold(payment)
+      }
       return this.failPayment(payment, 'failed')
     }
     return this.verify(payment.id, payment.userId, true)
@@ -284,6 +380,16 @@ export default class PaymentService {
         bookingRow.paymentStatus = 'paid'
         bookingRow.holdExpiresAt = null
         await bookingRow.save()
+        await ActivityService.recordSafe(
+          {
+            userId: locked.userId,
+            eventType: 'payment.succeeded',
+            entityType: 'payment',
+            entityId: locked.id,
+            metadata: { bookingId: locked.bookingId, amountToman: locked.amountToman },
+          },
+          trx
+        )
         return
       }
 
@@ -331,6 +437,27 @@ export default class PaymentService {
         },
         { client: trx }
       )
+      await ActivityService.recordSafe(
+        {
+          userId: locked.userId,
+          eventType: 'payment.needs_refund',
+          entityType: 'payment',
+          entityId: locked.id,
+          metadata: { bookingId: locked.bookingId, reason },
+        },
+        trx
+      )
+      console.error(
+        '[ALERT:NEEDS_REFUND]',
+        JSON.stringify({
+          paymentId: locked.id,
+          bookingId: locked.bookingId,
+          userId: locked.userId,
+          amountToman: locked.amountToman,
+          refId: result.refId ?? null,
+          reason,
+        })
+      )
     })
 
     await payment.refresh()
@@ -340,6 +467,31 @@ export default class PaymentService {
   async getById(userId: string, id: string) {
     const payment = await Payment.find(id)
     if (!payment || payment.userId !== userId) return null
+    return this.toDto(payment)
+  }
+
+  /**
+   * User cancelled at the gateway (Status=NOK) while the booking hold is still active:
+   * mark this payment attempt as `failed` without cancelling the booking so the user
+   * can retry initiating a fresh payment before `holdExpiresAt`.
+   */
+  private async failPaymentKeepHold(payment: Payment) {
+    await db.transaction(async (trx) => {
+      payment.useTransaction(trx)
+      payment.status = 'failed'
+      await payment.save()
+      await ActivityService.recordSafe(
+        {
+          userId: payment.userId,
+          eventType: 'payment.failed',
+          entityType: 'payment',
+          entityId: payment.id,
+          metadata: { bookingId: payment.bookingId, status: 'failed', holdPreserved: true },
+        },
+        trx
+      )
+    })
+    await payment.refresh()
     return this.toDto(payment)
   }
 
@@ -357,15 +509,32 @@ export default class PaymentService {
         booking.holdExpiresAt = null
         await booking.save()
       }
+      await ActivityService.recordSafe(
+        {
+          userId: payment.userId,
+          eventType: 'payment.failed',
+          entityType: 'payment',
+          entityId: payment.id,
+          metadata: { bookingId: payment.bookingId, status },
+        },
+        trx
+      )
     })
     await payment.refresh()
     return this.toDto(payment)
   }
 
-  private async paymentUrlFor(payment: Payment) {
+  private async paymentUrlFor(payment: Payment): Promise<string | undefined> {
+    if (payment.status !== 'initiated' && payment.status !== 'redirecting') {
+      return undefined
+    }
     const callbackUrl =
       env.get('ZARINPAL_CALLBACK_URL') || 'http://127.0.0.1:3333/payments/zarinpal/callback'
-    return `${callbackUrl}?Authority=${payment.authority}&Status=OK`
+    return getPaymentGateway().checkoutUrlFor({
+      authority: payment.authority,
+      amountRial: payment.amountRial,
+      callbackUrl,
+    })
   }
 
   private toDto(payment: Payment, paymentUrl?: string) {

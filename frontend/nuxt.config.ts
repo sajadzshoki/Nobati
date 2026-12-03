@@ -1,6 +1,24 @@
-// Waqtino — Nuxt configuration (Phase 0)
+// nobati — Nuxt configuration (Phase 0)
 // Mobile-first, Persian-first, RTL-first. Frontend-only for now; backend (AdonisJS)
 // will be attached later through the services abstraction layer (app/services).
+import { assertFrontendBuildConfig } from './app/utils/build-guard'
+
+const apiMode = process.env.NUXT_PUBLIC_API_MODE || 'mock'
+const apiBaseUrl = process.env.NUXT_PUBLIC_API_BASE_URL || ''
+const nuxtSubcommand = process.argv.find(arg =>
+  ['build', 'generate', 'dev', 'prepare', 'typecheck', 'preview'].includes(arg)
+)
+
+assertFrontendBuildConfig({
+  nodeEnv: process.env.NODE_ENV,
+  capacitorBuild: process.env.CAPACITOR_BUILD,
+  capacitorDevHttp: process.env.CAPACITOR_DEV_HTTP,
+  allowMockBuild: process.env.ALLOW_MOCK_BUILD,
+  nuxtSubcommand,
+  apiMode,
+  apiBaseUrl,
+})
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
 
@@ -9,6 +27,12 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   devtools: { enabled: true },
+
+  vite: {
+    server: {
+      allowedHosts: true,
+    },
+  },
 
   typescript: {
     strict: true,
@@ -31,20 +55,20 @@ export default defineNuxtConfig({
         lang: 'fa',
         dir: 'rtl'
       },
-      title: 'وقتینو',
-      titleTemplate: '%s | وقتینو',
+      title: 'نوبتی',
+      titleTemplate: '%s | نوبتی',
       meta: [
         { charset: 'utf-8' },
         // viewport-fit=cover + env(safe-area-inset-*) usage keep the app Capacitor-ready.
         {
           name: 'viewport',
           content:
-            'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no'
+            'width=device-width, initial-scale=1, viewport-fit=cover'
         },
         {
           name: 'description',
           content:
-            'وقتینو — پلتفرم کشف و رزرو آنلاین نوبت از کسب‌وکارها و خدمات.'
+            'نوبتی — پلتفرم کشف و رزرو آنلاین نوبت از کسب‌وکارها و خدمات.'
         },
         {
           name: 'theme-color',
@@ -90,8 +114,8 @@ export default defineNuxtConfig({
        * 'mock'  → in-browser mock repositories (development, no backend needed)
        * 'api'   → real AdonisJS backend
        */
-      apiMode: process.env.NUXT_PUBLIC_API_MODE || 'mock',
-      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || '',
+      apiMode,
+      apiBaseUrl,
       /** Development-only: deterministic OTP used by the mock auth service. */
       mockOtpCode: process.env.NUXT_PUBLIC_MOCK_OTP_CODE || '1234',
       /**
@@ -100,7 +124,7 @@ export default defineNuxtConfig({
        */
       paymentReturnPath: process.env.NUXT_PUBLIC_PAYMENT_RETURN_PATH || '/payments/return',
       /** Custom URL scheme registered in Android/iOS for deep links (no `://`). */
-      appDeepLinkScheme: process.env.NUXT_PUBLIC_APP_DEEP_LINK_SCHEME || 'vaqtino',
+      appDeepLinkScheme: process.env.NUXT_PUBLIC_APP_DEEP_LINK_SCHEME || 'nobati',
     },
   },
 
@@ -109,4 +133,17 @@ export default defineNuxtConfig({
    * `CAPACITOR_BUILD=1 nuxt generate` flips SSR off so the shell is a pure SPA.
    */
   ssr: process.env.CAPACITOR_BUILD === '1' ? false : true,
+
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'X-Frame-Options': 'DENY',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+        'Content-Security-Policy':
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'none'"
+      }
+    }
+  }
 })

@@ -11,8 +11,13 @@
  *   ۶. نزدیک شما (لیست فشرده + فاصله)
  *   ۷. اخیراً دیده‌اید (فقط وقتی تاریخچه وجود دارد)
  */
+import type { BannerItem } from '~/types/wave6'
+
 definePageMeta({ access: 'public', header: false })
 useHead({ title: 'خانه' })
+
+const services = useServices()
+const activeBanners = ref<BannerItem[]>([])
 
 const {
   categories,
@@ -28,6 +33,13 @@ const { items: recentlyViewed, loading: recentLoading, hasHistory, refresh: refr
 // بارگذاری اولیه
 await loadAll()
 await refreshRecent()
+onMounted(async () => {
+  try {
+    activeBanners.value = await services.banners.listActive('home_top')
+  } catch {
+    activeBanners.value = []
+  }
+})
 
 // بازیابی هنگام بازگشت به صفحه
 const route = useRoute()
@@ -59,6 +71,19 @@ function getCategoryForBiz(categoryId: string) {
     <div class="mt-5">
       <SearchEntry />
     </div>
+
+    <!-- بنرهای فعال خانه -->
+    <section v-if="activeBanners.length > 0" class="mt-5 flex flex-col gap-3">
+      <NuxtLink
+        v-for="ban in activeBanners"
+        :key="ban.id"
+        :to="ban.linkUrl || '/search'"
+        class="pressable block rounded-2xl border border-primary/20 bg-gradient-to-l from-primary/10 via-primary/5 to-surface p-4"
+      >
+        <h2 class="t-h3 text-foreground-strong">{{ ban.title }}</h2>
+        <p v-if="ban.subtitle" class="t-body-sm mt-1 text-foreground-secondary">{{ ban.subtitle }}</p>
+      </NuxtLink>
+    </section>
 
     <!-- ۳. دسته‌بندی‌ها -->
     <section class="mt-7">

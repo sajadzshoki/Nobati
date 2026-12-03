@@ -1,10 +1,10 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 /**
- * Capacitor shell for Waqtino (وقتینو).
+ * Capacitor shell for nobati (نوبتی).
  *
  * webDir must match Nuxt static output from `nuxt generate`
- * (`.output/public`). Deep-link scheme `vaqtino://` is registered in the
+ * (`.output/public`). Deep-link scheme `nobati://` is registered in the
  * native projects after `cap add`; see README §Capacitor.
  *
  * Cleartext / mixed-content / http scheme are opt-in for local emulator
@@ -18,8 +18,8 @@ const allowDevHttp =
   || process.env.NODE_ENV === 'development'
 
 const config: CapacitorConfig = {
-  appId: 'app.vaqtino.mobile',
-  appName: 'وقتینو',
+  appId: 'app.nobati.mobile',
+  appName: 'نوبتی',
   webDir: '.output/public',
   ...(allowDevHttp
     ? {

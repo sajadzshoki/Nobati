@@ -1,6 +1,6 @@
-# وقتینو بک‌اند (vaqtino-back)
+# نوبتی بک‌اند (nobati-back)
 
-API واقعی پلتفرم رزرو **وقتینو** — AdonisJS 6 + TypeScript + Lucid + PostgreSQL + VineJS، با آداپترهای MinIO / کاوه‌نگار / زرین‌پال.
+API واقعی پلتفرم رزرو **نوبتی** — AdonisJS 6 + TypeScript + Lucid + PostgreSQL + VineJS، با آداپترهای MinIO / کاوه‌نگار / زرین‌پال.
 
 ## وضعیت پیاده‌سازی (بر اساس کد + تست)
 
@@ -21,7 +21,7 @@ API واقعی پلتفرم رزرو **وقتینو** — AdonisJS 6 + TypeScrip
 
 اسناد: [`BACKEND-DESIGN.md`](docs/BACKEND-DESIGN.md) · [`PRODUCT-DECISIONS.md`](docs/PRODUCT-DECISIONS.md) · [`API-IMPLEMENTATION.md`](docs/API-IMPLEMENTATION.md) · [`OPEN-DECISIONS.md`](docs/OPEN-DECISIONS.md)
 
-فرانت متصل: مخزن `vaqtino` با `NUXT_PUBLIC_API_MODE=api` و [`docs/API-CLIENT.md`](../vaqtino/docs/API-CLIENT.md).
+فرانت متصل: مخزن `nobati` با `NUXT_PUBLIC_API_MODE=api` و [`docs/API-CLIENT.md`](../nobati/docs/API-CLIENT.md).
 
 ## شروع
 
@@ -30,8 +30,8 @@ cp .env.example .env
 node ace generate:key
 # DB_PASSWORD را برای PostgreSQL محلی تنظیم کنید
 # توسعه با Docker:
-#   docker run -d --name vaqtino-pg -e POSTGRES_PASSWORD=vaqtino -p 5433:5432 postgres:16-alpine
-# سپس DB_PORT=5433 و DB_PASSWORD=vaqtino
+#   docker run -d --name nobati-pg -e POSTGRES_PASSWORD=nobati -p 5433:5432 postgres:16-alpine
+# سپس DB_PORT=5433 و DB_PASSWORD=nobati
 # SMS_DRIVER=fake · ZARINPAL_DRIVER=fake · MINIO_DRIVER=fake
 # FRONTEND_URL=http://localhost:3000 تا callback زرین‌پال به UI برگردد
 # SYSTEM_ADMIN_PHONES=0912… برای bootstrap مدیر سیستم (یا flag در seed)

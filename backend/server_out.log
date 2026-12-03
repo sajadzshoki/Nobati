@@ -1,9 +1,0 @@
-c[ info ] starting HTTP server...
-╭─────────────────────────────────────────────────╮
-│                                                 │
-│    Server address: http://127.0.0.1:3333        │
-│    Watch Mode: None                             │
-│    Ready in: 799 ms                             │
-│                                                 │
-╰─────────────────────────────────────────────────╯
-[15:00:54.444] INFO (2776): started HTTP server on 0.0.0.0:3333

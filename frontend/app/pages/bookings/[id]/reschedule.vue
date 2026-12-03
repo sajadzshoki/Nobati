@@ -70,7 +70,7 @@ async function submit(): Promise<void> {
   const slot = selectedSlot.value
   if (!detail.value || !slot) return
   if (await rescheduleBooking(detail.value.id, slot.start, slot.end)) {
-    await navigateTo(`/bookings/${detail.value.id}`)
+    await navigateTo(`/bookings/${detail.value.id}`, { replace: true })
   }
   // خطا در `actionError` می‌ماند و شیت/نوار بسته نمی‌شود؛ انتخاب کاربر هم پاک
   // نمی‌شود تا با تلاش تازه (یا ساعت دیگر) ادامه دهد (§۲۷)

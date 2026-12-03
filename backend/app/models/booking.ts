@@ -51,6 +51,15 @@ export default class Booking extends BaseModel {
   declare priceToman: number
 
   @column()
+  declare discountId: string | null
+
+  @column()
+  declare discountAmountToman: number
+
+  @column()
+  declare originalPriceToman: number | null
+
+  @column()
   declare serviceNameSnapshot: string
 
   @column()

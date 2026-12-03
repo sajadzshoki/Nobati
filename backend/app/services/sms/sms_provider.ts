@@ -53,7 +53,7 @@ export class KavenegarSmsProvider implements SmsProvider {
 
   private async sendPlain(phone: string, code: string) {
     // Message body is intentional — template preferred in production.
-    const message = `کد ورود وقتینو: ${code}`
+    const message = `کد ورود نوبتی: ${code}`
     const url =
       `https://api.kavenegar.com/v1/${encodeURIComponent(this.apiKey)}/sms/send.json` +
       `?receptor=${encodeURIComponent(phone)}` +

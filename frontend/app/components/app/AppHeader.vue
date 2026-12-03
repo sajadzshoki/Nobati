@@ -16,7 +16,7 @@ const switcherOpen = useState<boolean>('ui:mode-switcher', () => false)
       <NuxtLink
         :to="homeTo"
         class="rounded-lg"
-        :aria-label="`وقتینو — بازگشت به ${currentModeMeta.label}`"
+        :aria-label="`نوبتی — بازگشت به ${currentModeMeta.label}`"
       >
         <AppLogo />
       </NuxtLink>
@@ -36,6 +36,7 @@ const switcherOpen = useState<boolean>('ui:mode-switcher', () => false)
           <WqAvatar
             v-if="user"
             :name="`${user.firstName} ${user.lastName}`"
+            :src="user.avatarUrl ?? undefined"
             size="sm"
           />
           <span class="text-xs font-medium text-foreground">{{ currentModeMeta.label }}</span>

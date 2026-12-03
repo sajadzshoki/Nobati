@@ -1,5 +1,6 @@
 import type { EntityId } from '~/types/common'
 import type { EmployeeInput, EmployeeStatus, ManagedEmployee } from '~/types/employee'
+import type { OwnerEmployeeInvite } from '~/types/employee-workspace'
 import type { ApiHttpClient } from '~/services/api/http-client'
 import type { EmployeeManagementService } from './employee-management-service'
 
@@ -55,6 +56,34 @@ export class ApiEmployeeManagementService implements EmployeeManagementService {
     return this.http.request<undefined>(`/owner/businesses/${businessId}/employees/${employeeId}`, {
       method: 'DELETE'
     })
+  }
+
+  listInvites(businessId: EntityId, employeeId: EntityId): Promise<OwnerEmployeeInvite[]> {
+    return this.http.request<OwnerEmployeeInvite[]>(
+      `/owner/businesses/${businessId}/employees/${employeeId}/invites`
+    )
+  }
+
+  createInvite(
+    businessId: EntityId,
+    employeeId: EntityId,
+    input?: { phone?: string; expiresInHours?: number }
+  ): Promise<OwnerEmployeeInvite> {
+    return this.http.request<OwnerEmployeeInvite>(
+      `/owner/businesses/${businessId}/employees/${employeeId}/invites`,
+      { method: 'POST', body: input ?? {} }
+    )
+  }
+
+  revokeInvite(
+    businessId: EntityId,
+    employeeId: EntityId,
+    inviteId: EntityId
+  ): Promise<{ id: EntityId; revoked: boolean }> {
+    return this.http.request<{ id: EntityId; revoked: boolean }>(
+      `/owner/businesses/${businessId}/employees/${employeeId}/invites/${inviteId}`,
+      { method: 'DELETE' }
+    )
   }
 
   /** در حالت api کش محلی‌ای وجود ندارد — این ابزار فقط برای mock معنا داشت. */

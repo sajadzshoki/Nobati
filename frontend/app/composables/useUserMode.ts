@@ -36,10 +36,17 @@ export function useUserMode() {
   const availableModes = computed<UserMode[]>(() => {
     const modes = new Set<UserMode>()
     for (const cap of capabilities.value) {
+      if (cap.kind === 'admin') continue
       modes.add(cap.kind === 'owner' ? 'business' : cap.kind)
     }
     return [...modes]
   })
+
+  const adminCapability = computed(() =>
+    capabilities.value.find((c): c is Extract<UserCapability, { kind: 'admin' }> => c.kind === 'admin') ?? null
+  )
+  const isAdmin = computed(() => adminCapability.value !== null)
+  const adminRole = computed(() => adminCapability.value?.role ?? null)
 
   const storedMode = useCookie<UserMode | null>(MODE_COOKIE, {
     default: () => null,
@@ -118,6 +125,8 @@ export function useUserMode() {
     currentMode,
     currentModeMeta,
     availableModes,
+    isAdmin,
+    adminRole,
     canSwitchMode,
     initMode,
     primeModeContext,

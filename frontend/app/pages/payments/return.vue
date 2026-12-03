@@ -6,7 +6,7 @@
  * استفاده می‌شود. Authority/Status درگاه هرگز تصمیم UI را نمی‌سازند؛ نتیجه از
  * `getById`/`verify` بک‌اند می‌آید (`resolvePaymentReturn`).
  *
- * deep link: `vaqtino://payments/return?rid=…` توسط پلاگین `04.deep-links.client`
+ * deep link: `nobati://payments/return?rid=…` توسط پلاگین `04.deep-links.client`
  * به همین مسیر هدایت می‌شود (اپ بسته یا باز).
  */
 import { ServiceError } from '~/utils/errors'
@@ -123,7 +123,7 @@ useHead({ title: 'نتیجهٔ پرداخت' })
         class="flex-1"
         icon="i-lucide-badge-alert"
         title="پرداخت شما ثبت شد، اما نوبت دیگر معتبر نبود"
-        description="مبلغ از حساب شما کسر شده است. تیم پشتیبانی وقتینو به‌زودی مبلغ را بازمی‌گرداند."
+        description="مبلغ از حساب شما کسر شده است. تیم پشتیبانی نوبتی به‌زودی مبلغ را بازمی‌گرداند."
       >
         <WqButton
           :to="bookingId ? `/booking/success?id=${bookingId}` : '/bookings'"

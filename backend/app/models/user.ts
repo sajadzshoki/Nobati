@@ -8,11 +8,15 @@ import Booking from '#models/booking'
 import Favorite from '#models/favorite'
 import Employee from '#models/employee'
 
+export type AdminRole = 'super_admin' | 'ops_support' | 'finance_ops' | 'moderator'
+export type UserStatus = 'active' | 'inactive' | 'suspended'
+
 /** Derived at request time — never a DB column (see BACKEND-DESIGN §2.3). */
 export type UserCapability =
   | { kind: 'customer' }
   | { kind: 'owner'; businessId: string }
   | { kind: 'employee'; businessId: string; employeeId: string }
+  | { kind: 'admin'; role: AdminRole }
 
 export default class User extends BaseModel {
   static table = 'users'
@@ -22,7 +26,13 @@ export default class User extends BaseModel {
   declare id: string
 
   @column()
+  declare registrationSeq: number
+
+  @column()
   declare phone: string
+
+  @column()
+  declare email: string | null
 
   @column()
   declare firstName: string | null
@@ -40,6 +50,30 @@ export default class User extends BaseModel {
   /** Distinct from business-owner capability — never set via owner APIs. */
   @column()
   declare isSystemAdmin: boolean
+
+  @column()
+  declare adminRole: AdminRole | null
+
+  @column()
+  declare status: UserStatus
+
+  @column()
+  declare statusReason: string | null
+
+  @column.dateTime()
+  declare suspendedAt: DateTime | null
+
+  @column.dateTime()
+  declare lastLoginAt: DateTime | null
+
+  @column()
+  declare marketingOptIn: boolean
+
+  @column.dateTime()
+  declare marketingConsentAt: DateTime | null
+
+  @column.dateTime()
+  declare deletedAt: DateTime | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

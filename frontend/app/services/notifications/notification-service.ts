@@ -6,4 +6,5 @@ export interface NotificationService {
   listMine(): Promise<AppNotification[]>
   unreadCount(): Promise<number>
   markRead(id: string): Promise<void>
+  markAllRead(): Promise<void>
 }
