@@ -7,6 +7,7 @@ import Booking from '#models/booking'
 import bookingConfig from '#config/booking'
 import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
+import ActivityService from '#services/analytics/activity_service'
 import {
   getPaymentGateway,
   FakeZarinpalGateway,
@@ -135,6 +136,18 @@ export default class PaymentService {
       return row
     })
 
+    await ActivityService.recordSafe({
+      userId,
+      eventType: 'payment.initiated',
+      entityType: 'payment',
+      entityId: payment.id,
+      metadata: {
+        bookingId: payment.bookingId,
+        amountToman: payment.amountToman,
+        returnClient,
+      },
+    })
+
     return this.toDto(payment, await this.paymentUrlFor(payment))
   }
 
@@ -185,14 +198,8 @@ export default class PaymentService {
    * hand off to the installed app.
    */
   buildNativeReturnHtml(deepLink: string): string {
-    const safeHref = deepLink
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-    const safeJs = deepLink
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, "\\'")
-      .replace(/</g, '\\u003c')
+    const safeHref = deepLink.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+    const safeJs = deepLink.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '\\u003c')
     return `<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -344,6 +351,16 @@ export default class PaymentService {
         bookingRow.paymentStatus = 'paid'
         bookingRow.holdExpiresAt = null
         await bookingRow.save()
+        await ActivityService.recordSafe(
+          {
+            userId: locked.userId,
+            eventType: 'payment.succeeded',
+            entityType: 'payment',
+            entityId: locked.id,
+            metadata: { bookingId: locked.bookingId, amountToman: locked.amountToman },
+          },
+          trx
+        )
         return
       }
 
@@ -391,6 +408,16 @@ export default class PaymentService {
         },
         { client: trx }
       )
+      await ActivityService.recordSafe(
+        {
+          userId: locked.userId,
+          eventType: 'payment.needs_refund',
+          entityType: 'payment',
+          entityId: locked.id,
+          metadata: { bookingId: locked.bookingId, reason },
+        },
+        trx
+      )
     })
 
     await payment.refresh()
@@ -417,6 +444,16 @@ export default class PaymentService {
         booking.holdExpiresAt = null
         await booking.save()
       }
+      await ActivityService.recordSafe(
+        {
+          userId: payment.userId,
+          eventType: 'payment.failed',
+          entityType: 'payment',
+          entityId: payment.id,
+          metadata: { bookingId: payment.bookingId, status },
+        },
+        trx
+      )
     })
     await payment.refresh()
     return this.toDto(payment)

@@ -80,11 +80,11 @@ export default class AuthController {
     })
   }
 
-  async logout({ auth, response }: HttpContext) {
+  async logout({ auth, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
     const token = auth.user?.currentAccessToken
     const authService = new AuthService()
-    await authService.logout(user, token?.identifier as string | number | undefined)
+    await authService.logout(user, token?.identifier as string | number | undefined, request.ip())
     if (resolveAuthMode() !== 'bearer') {
       response.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions())
     }

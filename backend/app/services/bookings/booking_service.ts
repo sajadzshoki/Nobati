@@ -16,6 +16,7 @@ import { resourceKeyForEmployee } from '#services/availability/availability_engi
 import AvailabilityQueryService from '#services/availability/availability_query_service'
 import { toBookingDto } from '#transformers/domain_transformers'
 import AppException from '#exceptions/app_exception'
+import ActivityService from '#services/analytics/activity_service'
 
 export type CreateBookingInput = {
   businessId: string
@@ -196,6 +197,19 @@ export default class BookingService {
         return { booking: row, paymentRequired: needsOnline }
       })
 
+      await ActivityService.recordSafe({
+        userId,
+        eventType: 'booking.created',
+        entityType: 'booking',
+        entityId: booking.id,
+        metadata: {
+          businessId: booking.businessId,
+          serviceId: booking.serviceId,
+          employeeId: booking.employeeId,
+          paymentRequired,
+        },
+      })
+
       return { success: true as const, bookingId: booking.id, paymentRequired }
     } catch (error) {
       if (error instanceof AppException) {
@@ -319,6 +333,16 @@ export default class BookingService {
           payload: { reason: reason ?? null },
         },
         { client: trx }
+      )
+      await ActivityService.recordSafe(
+        {
+          userId,
+          eventType: 'booking.cancelled',
+          entityType: 'booking',
+          entityId: booking.id,
+          metadata: { by: 'customer', businessId: booking.businessId },
+        },
+        trx
       )
       return { success: true, message: 'نوبت با موفقیت لغو شد.' }
     })
@@ -445,6 +469,16 @@ export default class BookingService {
             payload: { newStart, newEnd },
           },
           { client: trx }
+        )
+        await ActivityService.recordSafe(
+          {
+            userId,
+            eventType: 'booking.rescheduled',
+            entityType: 'booking',
+            entityId: lockedBooking.id,
+            metadata: { businessId: lockedBooking.businessId },
+          },
+          trx
         )
       })
     } catch (error) {

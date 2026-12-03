@@ -43,6 +43,9 @@ import { ApiAvailabilityManagementService } from './owner/api-availability-manag
 import type { PaymentService } from './payments/payment-service'
 import { MockPaymentService } from './payments/mock-payment-service'
 import { ApiPaymentService } from './payments/api-payment-service'
+import type { EmployeeWorkspaceService } from './employee/employee-workspace-service'
+import { MockEmployeeWorkspaceService } from './employee/mock-employee-workspace-service'
+import { ApiEmployeeWorkspaceService } from './employee/api-employee-workspace-service'
 import { ApiHttpClient } from './api/http-client'
 import { ApiTokenStore } from './api/token-store'
 import { isNativePlatform } from '~/utils/capacitor'
@@ -80,6 +83,8 @@ export interface AppServices {
   availability: AvailabilityService
   /** پرداخت آنلاین (زرین‌پال) — فقط حالت api واقعی است؛ mock خطای صریح می‌دهد */
   payments: PaymentService
+  /** فضای کاری کارمند و پذیرش دعوت‌نامهٔ همکاری */
+  employeeWorkspace: EmployeeWorkspaceService
 }
 
 export function createServices(): AppServices {
@@ -119,7 +124,8 @@ export function createServices(): AppServices {
       reviews: new UnavailableReviewService(),
       chat: new UnavailableChatService(),
       availability: new ApiAvailabilityService(http),
-      payments: new ApiPaymentService(http)
+      payments: new ApiPaymentService(http),
+      employeeWorkspace: new ApiEmployeeWorkspaceService(http)
     }
   }
 
@@ -143,6 +149,7 @@ export function createServices(): AppServices {
     reviews: new MockReviewService(),
     chat: new MockChatService(),
     availability: new MockAvailabilityService(),
-    payments: new MockPaymentService()
+    payments: new MockPaymentService(),
+    employeeWorkspace: new MockEmployeeWorkspaceService(auth)
   }
 }

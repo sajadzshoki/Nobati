@@ -89,6 +89,12 @@ const modeLabel = computed(() => {
       <!-- تنظیمات برنامه -->
       <SettingsSection v-if="!initializing" title="تنظیمات">
         <SettingsRow
+          to="/invites"
+          icon="i-lucide-mail"
+          title="دعوت‌نامه‌های همکاری"
+          subtitle="مشاهده و پذیرش دعوت کسب‌وکارها برای کارمندان"
+        />
+        <SettingsRow
           to="/settings"
           icon="i-lucide-palette"
           title="ظاهر و حالت نمایش"

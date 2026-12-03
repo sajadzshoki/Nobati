@@ -14,6 +14,7 @@ import { normalizeName, validateAvatarUrl, validateNamePart } from '#utils/valid
 import { validateAndStripAvatarExif } from '#utils/image_safety'
 import { getObjectStorage } from '#services/storage/object_storage'
 import bookingConfig from '#config/booking'
+import ActivityService from '#services/analytics/activity_service'
 
 const ALLOWED_AVATAR_SUBTYPES = new Set(['jpeg', 'jpg', 'png', 'webp'])
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
@@ -54,6 +55,19 @@ export default class ProfileService {
     }
 
     await user.save()
+    await ActivityService.recordSafe({
+      userId: user.id,
+      eventType: 'user.profile_updated',
+      entityType: 'user',
+      entityId: user.id,
+      metadata: {
+        updatedFields: [
+          ...(input.firstName !== undefined ? ['firstName'] : []),
+          ...(input.lastName !== undefined ? ['lastName'] : []),
+          ...(input.avatarUrl !== undefined ? ['avatarUrl'] : []),
+        ],
+      },
+    })
     return { user, avatarPersisted: true as const }
   }
 
@@ -93,6 +107,12 @@ export default class ProfileService {
     user.avatarUrl = url
     user.avatarStorageKey = key
     await user.save()
+    await ActivityService.recordSafe({
+      userId: user.id,
+      eventType: 'user.avatar_updated',
+      entityType: 'user',
+      entityId: user.id,
+    })
     return { url, persisted: true as const }
   }
 
@@ -150,11 +170,24 @@ export default class ProfileService {
 
       await User.query({ client: trx }).where('id', user.id).update({
         phone: anonymizedPhone,
+        email: null,
         firstName: 'کاربر',
         lastName: 'حذف‌شده',
         avatarUrl: null,
         avatarStorageKey: null,
+        status: 'inactive',
+        deletedAt: DateTime.now().toSQL(),
       })
+
+      await ActivityService.recordSafe(
+        {
+          userId: user.id,
+          eventType: 'user.account_deleted',
+          entityType: 'user',
+          entityId: user.id,
+        },
+        trx
+      )
     })
 
     return { deleted: true as const }

@@ -22,6 +22,8 @@ const OwnerAvailabilityController = () => import('#controllers/owner_availabilit
 const MediaController = () => import('#controllers/media_controller')
 const AdminController = () => import('#controllers/admin_controller')
 const EmployeeInvitesController = () => import('#controllers/employee_invites_controller')
+const EmployeeWorkspaceController = () => import('#controllers/employee_workspace_controller')
+const AnalyticsController = () => import('#controllers/analytics_controller')
 
 router.get('/health', [HealthController, 'handle'])
 
@@ -167,15 +169,43 @@ router
   .prefix('/employee-invites')
   .use(middleware.auth())
 
+/** Employee self-service workspace — strictly scoped to `employee.user_id === auth.user.id`. */
+router
+  .group(() => {
+    router.get('/dashboard', [EmployeeWorkspaceController, 'dashboard'])
+    router.get('/schedule', [EmployeeWorkspaceController, 'schedule'])
+    router.get('/bookings', [EmployeeWorkspaceController, 'bookings'])
+    router.post('/bookings/:id/confirm', [EmployeeWorkspaceController, 'confirmBooking'])
+    router.post('/bookings/:id/complete', [EmployeeWorkspaceController, 'completeBooking'])
+    router.post('/bookings/:id/no-show', [EmployeeWorkspaceController, 'noShowBooking'])
+  })
+  .prefix('/employee')
+  .use(middleware.auth())
+
+/** Client-side sanitized activity ingestion (allowlisted + rate-limited). */
+router.post('/analytics/events', [AnalyticsController, 'store']).use(middleware.auth())
+
 /** System admin only — never conflated with business ownership. */
 router
   .group(() => {
-    router.get('/businesses', [AdminController, 'listBusinesses'])
-    router.post('/businesses/:id/review', [AdminController, 'reviewBusiness'])
-    router.get('/payments/needs-refund', [AdminController, 'listNeedsRefund'])
-    router.get('/payments/:id', [AdminController, 'showPayment'])
-    router.post('/payments/:id/refund', [AdminController, 'attemptRefund'])
-    router.post('/payments/:id/notes', [AdminController, 'addRefundNote'])
+    router
+      .get('/businesses', [AdminController, 'listBusinesses'])
+      .use(middleware.systemAdmin({ roles: ['ops_support', 'moderator'] }))
+    router
+      .post('/businesses/:id/review', [AdminController, 'reviewBusiness'])
+      .use(middleware.systemAdmin({ roles: ['ops_support', 'moderator'] }))
+    router
+      .get('/payments/needs-refund', [AdminController, 'listNeedsRefund'])
+      .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
+    router
+      .get('/payments/:id', [AdminController, 'showPayment'])
+      .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
+    router
+      .post('/payments/:id/refund', [AdminController, 'attemptRefund'])
+      .use(middleware.systemAdmin({ roles: ['finance_ops'] }))
+    router
+      .post('/payments/:id/notes', [AdminController, 'addRefundNote'])
+      .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
     router.get('/audit', [AdminController, 'listAudit'])
   })
   .prefix('/admin')

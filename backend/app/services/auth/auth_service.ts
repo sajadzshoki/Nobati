@@ -8,13 +8,12 @@ import { getSmsProvider } from '#services/sms/sms_factory'
 import { verifyOtpLimiter } from '#utils/rate_limiter'
 import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
-import User from '#models/user'
+import User, { type UserCapability } from '#models/user'
 import OtpChallenge from '#models/otp_challenge'
+import { resolveAdminRole } from '#services/admin/system_admin'
+import ActivityService from '#services/analytics/activity_service'
 
-export type Capability =
-  | { kind: 'customer' }
-  | { kind: 'owner'; businessId: string }
-  | { kind: 'employee'; businessId: string; employeeId: string }
+export type Capability = UserCapability
 
 export default class AuthService {
   private pepper() {
@@ -54,6 +53,14 @@ export default class AuthService {
       await challenge.delete().catch(() => {})
       throw error
     }
+
+    await ActivityService.recordSafe({
+      eventType: 'auth.otp_requested',
+      entityType: 'otp_challenge',
+      entityId: challenge.requestId,
+      metadata: { phoneLast4: phone.slice(-4) },
+      ipAddress: ip,
+    })
 
     return {
       requestId: challenge.requestId,
@@ -116,25 +123,85 @@ export default class AuthService {
       challenge.consumedAt = DateTime.now()
       await challenge.save()
 
-      const user = await User.firstOrCreate(
-        { phone },
-        {
-          id: newId(),
-          phone,
-          firstName: null,
-          lastName: null,
-          avatarUrl: null,
-        },
-        { client: trx }
-      )
+      const existing = await User.query({ client: trx }).where('phone', phone).first()
+      let isNewUser = false
+      let user: User
+      if (existing) {
+        if (existing.deletedAt) {
+          return {
+            ok: false as const,
+            blocked: 'deleted' as const,
+            message: 'حساب کاربری حذف شده است.',
+          }
+        }
+        if (existing.status === 'suspended') {
+          return {
+            ok: false as const,
+            blocked: 'suspended' as const,
+            message: 'حساب کاربری شما مسدود شده است.',
+          }
+        }
+        existing.lastLoginAt = DateTime.now()
+        await existing.save()
+        user = existing
+      } else {
+        isNewUser = true
+        user = await User.create(
+          {
+            id: newId(),
+            phone,
+            firstName: null,
+            lastName: null,
+            avatarUrl: null,
+            status: 'active',
+            lastLoginAt: DateTime.now(),
+            marketingOptIn: false,
+          },
+          { client: trx }
+        )
+      }
 
-      return { ok: true as const, user }
+      return { ok: true as const, user, isNewUser }
     })
 
     if (!verifyResult.ok) {
+      await ActivityService.recordSafe({
+        eventType: 'auth.login_failed',
+        metadata: {
+          reason: verifyResult.blocked ?? 'invalid_otp',
+          phoneLast4: phone.slice(-4),
+        },
+        ipAddress: ip,
+      })
+      if (verifyResult.blocked === 'suspended') {
+        throw AppException.forbidden(verifyResult.message)
+      }
+      if (verifyResult.blocked === 'deleted') {
+        throw AppException.unauthorized(verifyResult.message)
+      }
       throw AppException.validation(verifyResult.message, 'code')
     }
-    const user = verifyResult.user
+    const { user, isNewUser } = verifyResult
+
+    if (isNewUser) {
+      await ActivityService.recordSafe({
+        userId: user.id,
+        eventType: 'user.registered',
+        entityType: 'user',
+        entityId: user.id,
+        metadata: { registrationSeq: user.registrationSeq ?? null },
+        ipAddress: ip,
+      })
+    }
+
+    await ActivityService.recordSafe({
+      userId: user.id,
+      eventType: 'auth.login_succeeded',
+      entityType: 'user',
+      entityId: user.id,
+      metadata: { isNewUser },
+      ipAddress: ip,
+    })
 
     const token = await User.accessTokens.create(user, ['*'], {
       expiresIn: authPolicy.accessTokenExpiresIn,
@@ -150,26 +217,37 @@ export default class AuthService {
     }
   }
 
-  async logout(user: User, tokenIdentifier: string | number | undefined) {
+  async logout(user: User, tokenIdentifier: string | number | undefined, ip: string | null = null) {
     if (tokenIdentifier !== undefined && tokenIdentifier !== null) {
       await User.accessTokens.delete(user, tokenIdentifier)
     }
+    await ActivityService.recordSafe({
+      userId: user.id,
+      eventType: 'auth.logout',
+      entityType: 'user',
+      entityId: user.id,
+      ipAddress: ip,
+    })
   }
 
   async serializeUser(user: User) {
-    const capabilities = await this.capabilitiesFor(user.id)
+    const capabilities = await this.capabilitiesFor(user.id, user)
     return {
       id: user.id,
       phone: user.phone,
+      email: user.email ?? null,
       firstName: user.firstName ?? '',
       lastName: user.lastName ?? '',
       avatarUrl: user.avatarUrl,
+      status: user.status ?? 'active',
+      marketingOptIn: Boolean(user.marketingOptIn),
+      registrationSeq: user.registrationSeq ?? null,
       capabilities,
       createdAt: user.createdAt.toISO()!,
     }
   }
 
-  async capabilitiesFor(userId: string): Promise<Capability[]> {
+  async capabilitiesFor(userId: string, loadedUser?: User): Promise<Capability[]> {
     const caps: Capability[] = [{ kind: 'customer' }]
     const ownerBusinessIds = new Set<string>()
     const employeePairs = new Map<string, { businessId: string; employeeId: string }>()
@@ -230,6 +308,14 @@ export default class AuthService {
     }
     for (const pair of employeePairs.values()) {
       caps.push({ kind: 'employee', businessId: pair.businessId, employeeId: pair.employeeId })
+    }
+
+    const userRecord = loadedUser ?? (await User.find(userId))
+    if (userRecord) {
+      const adminRole = resolveAdminRole(userRecord)
+      if (adminRole) {
+        caps.push({ kind: 'admin', role: adminRole })
+      }
     }
 
     return caps

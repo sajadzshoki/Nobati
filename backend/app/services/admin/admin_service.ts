@@ -9,6 +9,8 @@ import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
 import { getPaymentGateway } from '#services/payments/zarinpal_gateway'
 import { toOwnedBusinessDto } from '#transformers/domain_transformers'
+import AuditLogger, { type AuditRequestContext } from '#services/admin/audit_logger'
+import { paginateQuery, type PaginationInput } from '#utils/pagination'
 
 export type ReviewDecision = 'approve' | 'reject'
 
@@ -24,11 +26,23 @@ export default class AdminService {
     return rows.map((b) => toOwnedBusinessDto(b))
   }
 
+  async listBusinessesPaginated(
+    status: 'pending_review' | 'suspended' | 'active' = 'pending_review',
+    pagination: PaginationInput = {}
+  ) {
+    const q = Business.query()
+      .where('status', status)
+      .whereNull('deleted_at')
+      .orderBy('created_at', 'asc')
+    return paginateQuery(q, pagination, (b) => toOwnedBusinessDto(b))
+  }
+
   async reviewBusiness(
     actorUserId: string,
     businessId: string,
     decision: ReviewDecision,
-    note?: string
+    note?: string,
+    ctx?: AuditRequestContext
   ) {
     const business = await Business.query().where('id', businessId).whereNull('deleted_at').first()
     if (!business) throw AppException.notFound('کسب‌وکار پیدا نشد.')
@@ -40,17 +54,19 @@ export default class AdminService {
       if (business.status !== 'pending_review' && business.status !== 'suspended') {
         throw AppException.conflict('INVALID_STATUS', 'این کسب‌وکار قابل تأیید نیست.')
       }
-      const previousStatus = business.status
+      const beforeState = { status: business.status, isVerified: business.isVerified }
       business.status = 'active'
       business.isVerified = true
       await business.save()
-      await AdminAuditEvent.create({
-        id: newId(),
+      await AuditLogger.record({
         actorUserId,
         action: 'business.approve',
         targetType: 'business',
         targetId: business.id,
-        payload: { note: note ?? null, previousStatus, nextStatus: 'active' },
+        payload: { note: note ?? null, previousStatus: beforeState.status, nextStatus: 'active' },
+        beforeState,
+        afterState: { status: business.status, isVerified: business.isVerified },
+        ...ctx,
       })
       return toOwnedBusinessDto(business)
     }
@@ -58,17 +74,19 @@ export default class AdminService {
     if (business.status === 'suspended') {
       return toOwnedBusinessDto(business)
     }
-    const previousStatus = business.status
+    const beforeState = { status: business.status, isVerified: business.isVerified }
     business.status = 'suspended'
     business.isVerified = false
     await business.save()
-    await AdminAuditEvent.create({
-      id: newId(),
+    await AuditLogger.record({
       actorUserId,
       action: 'business.reject',
       targetType: 'business',
       targetId: business.id,
-      payload: { note: note ?? null, previousStatus, nextStatus: 'suspended' },
+      payload: { note: note ?? null, previousStatus: beforeState.status, nextStatus: 'suspended' },
+      beforeState,
+      afterState: { status: business.status, isVerified: business.isVerified },
+      ...ctx,
     })
     return toOwnedBusinessDto(business)
   }
@@ -92,7 +110,12 @@ export default class AdminService {
    * the gateway returns ok. Failures are recorded as actions without changing
    * status away from `needs_refund`.
    */
-  async attemptRefund(actorUserId: string, paymentId: string, note?: string) {
+  async attemptRefund(
+    actorUserId: string,
+    paymentId: string,
+    note?: string,
+    ctx?: AuditRequestContext
+  ) {
     const payment = await Payment.find(paymentId)
     if (!payment) throw AppException.notFound('پرداخت پیدا نشد.')
     if (payment.status === 'refunded') {
@@ -130,13 +153,15 @@ export default class AdminService {
         note: note ?? null,
         gatewayPayload: result.raw ?? { ok: false },
       })
-      await AdminAuditEvent.create({
-        id: newId(),
+      await AuditLogger.record({
         actorUserId,
         action: 'payment.refund_failed',
         targetType: 'payment',
         targetId: payment.id,
         payload: { note: note ?? null, gateway: result.raw ?? null },
+        beforeState: { status: payment.status },
+        afterState: { status: payment.status },
+        ...ctx,
       })
       throw AppException.conflict(
         'REFUND_GATEWAY_FAILED',
@@ -150,6 +175,7 @@ export default class AdminService {
         .forUpdate()
         .firstOrFail()
       if (locked.status === 'refunded') return
+      const beforeStatus = locked.status
       locked.status = 'refunded'
       locked.metadata = {
         ...((locked.metadata as object) ?? {}),
@@ -176,16 +202,18 @@ export default class AdminService {
         },
         { client: trx }
       )
-      await AdminAuditEvent.create(
+      await AuditLogger.record(
         {
-          id: newId(),
           actorUserId,
           action: 'payment.refunded',
           targetType: 'payment',
           targetId: locked.id,
           payload: { note: note ?? null, refundRef: result.refundRef ?? null },
+          beforeState: { status: beforeStatus },
+          afterState: { status: locked.status, refundRef: result.refundRef ?? null },
+          ...ctx,
         },
-        { client: trx }
+        trx
       )
     })
 
@@ -194,26 +222,34 @@ export default class AdminService {
   }
 
   /** Ops note only — never marks payment refunded. */
-  async addRefundNote(actorUserId: string, paymentId: string, note: string) {
+  async addRefundNote(
+    actorUserId: string,
+    paymentId: string,
+    note: string,
+    ctx?: AuditRequestContext
+  ) {
     const payment = await Payment.find(paymentId)
     if (!payment) throw AppException.notFound('پرداخت پیدا نشد.')
     if (!note.trim()) throw AppException.validation('یادداشت الزامی است.', 'note')
 
+    const cleanNote = note.trim().slice(0, 500)
     await PaymentRefundAction.create({
       id: newId(),
       paymentId: payment.id,
       actorUserId,
       actionType: 'note',
-      note: note.trim().slice(0, 500),
+      note: cleanNote,
       gatewayPayload: null,
     })
-    await AdminAuditEvent.create({
-      id: newId(),
+    await AuditLogger.record({
       actorUserId,
       action: 'payment.refund_note',
       targetType: 'payment',
       targetId: payment.id,
-      payload: { note: note.trim().slice(0, 500) },
+      payload: { note: cleanNote },
+      beforeState: { status: payment.status },
+      afterState: { status: payment.status },
+      ...ctx,
     })
     return this.paymentOpsDto(payment)
   }
@@ -223,15 +259,33 @@ export default class AdminService {
     if (targetType) q.where('target_type', targetType)
     if (targetId) q.where('target_id', targetId)
     const rows = await q
-    return rows.map((e) => ({
+    return rows.map((e) => this.serializeAuditEvent(e))
+  }
+
+  async listAuditPaginated(
+    filters: { targetType?: string; targetId?: string } & PaginationInput = {}
+  ) {
+    const q = AdminAuditEvent.query().orderBy('created_at', 'desc')
+    if (filters.targetType) q.where('target_type', filters.targetType)
+    if (filters.targetId) q.where('target_id', filters.targetId)
+    return paginateQuery(q, filters, (e) => this.serializeAuditEvent(e))
+  }
+
+  private serializeAuditEvent(e: AdminAuditEvent) {
+    return {
       id: e.id,
       actorUserId: e.actorUserId,
       action: e.action,
       targetType: e.targetType,
       targetId: e.targetId,
       payload: e.payload,
+      beforeState: e.beforeState ?? null,
+      afterState: e.afterState ?? null,
+      actorIp: e.actorIp ?? null,
+      userAgent: e.userAgent ?? null,
+      requestId: e.requestId ?? null,
       createdAt: e.createdAt.toISO(),
-    }))
+    }
   }
 
   private async paymentOpsDto(payment: Payment) {

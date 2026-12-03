@@ -17,6 +17,7 @@ import bookingConfig from '#config/booking'
 import { toOwnedBusinessDto, toCategoryDto } from '#transformers/domain_transformers'
 import { assertOwnedBusiness } from '#services/owner/owner_access'
 import { normalizeIranianMobile } from '#utils/phone'
+import ActivityService from '#services/analytics/activity_service'
 
 type OwnerBusinessMetrics = {
   todayCount: number
@@ -188,6 +189,17 @@ export default class OwnerService {
         { client: trx }
       )
 
+      await ActivityService.recordSafe(
+        {
+          userId,
+          eventType: 'business.registered',
+          entityType: 'business',
+          entityId: created.id,
+          metadata: { categoryId: category.id },
+        },
+        trx
+      )
+
       return created
     })
 
@@ -357,6 +369,16 @@ export default class OwnerService {
         },
         { client: trx }
       )
+      await ActivityService.recordSafe(
+        {
+          userId,
+          eventType: 'booking.confirmed',
+          entityType: 'booking',
+          entityId: booking.id,
+          metadata: { by: 'owner', businessId: business.id },
+        },
+        trx
+      )
       return booking
     })
     const [item] = await this.toItems([updated])
@@ -429,6 +451,16 @@ export default class OwnerService {
         },
         { client: trx }
       )
+      await ActivityService.recordSafe(
+        {
+          userId,
+          eventType: 'booking.cancelled',
+          entityType: 'booking',
+          entityId: booking.id,
+          metadata: { by: 'owner', businessId: business.id },
+        },
+        trx
+      )
       return booking
     })
     const [item] = await this.toItems([updated])
@@ -462,6 +494,16 @@ export default class OwnerService {
         },
         { client: trx }
       )
+      await ActivityService.recordSafe(
+        {
+          userId,
+          eventType: 'booking.completed',
+          entityType: 'booking',
+          entityId: booking.id,
+          metadata: { by: 'owner', businessId: business.id },
+        },
+        trx
+      )
       return booking
     })
     const [item] = await this.toItems([updated])
@@ -494,6 +536,16 @@ export default class OwnerService {
           payload: {},
         },
         { client: trx }
+      )
+      await ActivityService.recordSafe(
+        {
+          userId,
+          eventType: 'booking.no_show',
+          entityType: 'booking',
+          entityId: booking.id,
+          metadata: { by: 'owner', businessId: business.id },
+        },
+        trx
       )
       return booking
     })

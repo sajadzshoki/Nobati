@@ -6,7 +6,8 @@ interface WindowEntry {
 
 /**
  * Lightweight sliding-window rate limiter for endpoints without dedicated DB
- * tables (e.g. `POST /auth/verify-otp` brute-force protection, avatar upload bursts).
+ * tables (e.g. `POST /auth/verify-otp` brute-force protection, avatar upload bursts,
+ * client analytics ingestion).
  */
 export class SlidingWindowLimiter {
   private readonly buckets = new Map<string, WindowEntry>()
@@ -35,3 +36,4 @@ export class SlidingWindowLimiter {
 
 export const verifyOtpLimiter = new SlidingWindowLimiter()
 export const avatarUploadLimiter = new SlidingWindowLimiter()
+export const analyticsLimiter = new SlidingWindowLimiter()
