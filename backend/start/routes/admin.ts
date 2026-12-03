@@ -23,9 +23,10 @@ export function registerAdminRoutes() {
     .group(() => {
       router.get('/overview', [AdminController, 'overview'])
 
-      // Users (U-26)
+      // Users (U-26 + Admin access grant)
       router
         .group(() => {
+          router.post('/admin-access', [AdminUsersController, 'grantAdmin'])
           router.get('/', [AdminUsersController, 'index'])
           router.get('/:id', [AdminUsersController, 'show'])
           router.patch('/:id', [AdminUsersController, 'update'])

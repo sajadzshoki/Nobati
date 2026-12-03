@@ -2,8 +2,13 @@
 import type { AdminRole } from '~/types/user'
 
 const route = useRoute()
-const { user } = useAuth()
+const { user, logout } = useAuth()
 const { adminRole } = useUserMode()
+
+async function logoutAdmin() {
+  await logout()
+  await navigateTo('/admin/login', { replace: true })
+}
 
 const mobileNavOpen = ref(false)
 
@@ -90,6 +95,14 @@ watch(
           <Icon name="i-lucide-arrow-right" class="size-3.5" />
           <span>بازگشت به اپ</span>
         </NuxtLink>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+          @click="logoutAdmin"
+        >
+          <Icon name="i-lucide-log-out" class="size-3.5" />
+          <span>خروج</span>
+        </button>
       </div>
     </header>
 

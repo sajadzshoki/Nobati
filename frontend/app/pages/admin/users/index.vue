@@ -8,6 +8,8 @@ useHead({ title: 'مدیریت کاربران | پنل مدیریت' })
 
 const services = useServices()
 const router = useRouter()
+const toast = useAppToast()
+const { adminRole: currentAdminRole } = useUserMode()
 const { state, setPage, setPerPage, applyFilter, resetFilters } = useAdminTableQuery({
   status: '',
   adminRole: '',
@@ -17,6 +19,42 @@ const { state, setPage, setPerPage, applyFilter, resetFilters } = useAdminTableQ
 
 const data = ref<AdminPaginated<AdminUserItem> | null>(null)
 const loading = ref(true)
+
+const grantModal = reactive({
+  open: false,
+  phone: '',
+  adminRole: 'super_admin' as AdminRole,
+  firstName: '',
+  lastName: '',
+  saving: false
+})
+
+async function submitGrantAdmin() {
+  const normalized = normalizeDigits(grantModal.phone).replace(/\s/g, '')
+  if (!isValidIranianMobile(normalized)) {
+    toast.error('شماره موبایل معتبر وارد کنید (مثال: ۰۹۱۲۰۰۰۰۰۰۰).')
+    return
+  }
+  grantModal.saving = true
+  try {
+    await services.admin.grantAdminByPhone({
+      phone: normalized,
+      adminRole: grantModal.adminRole,
+      firstName: grantModal.firstName.trim() || undefined,
+      lastName: grantModal.lastName.trim() || undefined
+    })
+    toast.success(`دسترسی مدیریتی برای ${normalized} ثبت شد.`)
+    grantModal.open = false
+    grantModal.phone = ''
+    grantModal.firstName = ''
+    grantModal.lastName = ''
+    await fetchUsers()
+  } catch (err) {
+    toast.error(toServiceError(err).message || 'خطا در ثبت دسترسی ادمین')
+  } finally {
+    grantModal.saving = false
+  }
+}
 
 const columns: AdminColumn[] = [
   { key: 'registrationSeq', label: 'شماره عضویت', sortable: true },
@@ -72,9 +110,20 @@ watch(
 
 <template>
   <div>
-    <div class="mb-4">
-      <h1 class="text-xl font-bold">مدیریت کاربران</h1>
-      <p class="mt-0.5 text-xs text-slate-500">جستجو، مشاهده پروفایل، تغییر وضعیت و مدیریت نقش‌های مدیریتی</p>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold">مدیریت کاربران</h1>
+        <p class="mt-0.5 text-xs text-slate-500">جستجو، مشاهده پروفایل، تغییر وضعیت و مدیریت نقش‌های مدیریتی</p>
+      </div>
+      <button
+        v-if="currentAdminRole === 'super_admin'"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-teal-700"
+        @click="grantModal.open = true"
+      >
+        <Icon name="i-lucide-shield-plus" class="size-4" />
+        <span>افزودن / تغییر شماره ادمین</span>
+      </button>
     </div>
 
     <AdminFilterBar
@@ -157,5 +206,92 @@ watch(
         </NuxtLink>
       </template>
     </AdminDataTable>
+
+    <!-- افزودن یا تغییر نقش مدیر سیستم بر اساس شماره موبایل -->
+    <div
+      v-if="grantModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+      @click.self="grantModal.open = false"
+    >
+      <form
+        class="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+        @submit.prevent="submitGrantAdmin"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold">افزودن / تغییر شماره ادمین</h2>
+          <button
+            type="button"
+            class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            @click="grantModal.open = false"
+          >
+            <Icon name="i-lucide-x" class="size-4" />
+          </button>
+        </div>
+        <p class="text-xs text-slate-500">
+          اگر شماره قبلاً ثبت نشده باشد، حساب کاربری جدید با دسترسی مدیر ساخته می‌شود.
+        </p>
+
+        <div class="space-y-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium">شماره موبایل *</label>
+            <input
+              v-model="grantModal.phone"
+              type="tel"
+              dir="ltr"
+              placeholder="09120000000"
+              required
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium">نقش مدیریتی *</label>
+            <select
+              v-model="grantModal.adminRole"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="super_admin">مدیر کل (super_admin)</option>
+              <option value="ops_support">پشتیبانی و عملیات (ops_support)</option>
+              <option value="finance_ops">عملیات مالی (finance_ops)</option>
+              <option value="moderator">ناظر محتوا (moderator)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mb-1 block text-xs font-medium">نام (اختیاری)</label>
+              <input
+                v-model="grantModal.firstName"
+                type="text"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium">نام خانوادگی (اختیاری)</label>
+              <input
+                v-model="grantModal.lastName"
+                type="text"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium dark:border-slate-700"
+            @click="grantModal.open = false"
+          >
+            انصراف
+          </button>
+          <button
+            type="submit"
+            :disabled="grantModal.saving"
+            class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-medium text-white hover:bg-teal-700 disabled:opacity-50"
+          >
+            {{ grantModal.saving ? 'در حال ثبت...' : 'ذخیره دسترسی' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>

@@ -32,6 +32,17 @@ const updateUserValidator = vine.compile(
   })
 )
 
+const grantAdminValidator = vine.compile(
+  vine.object({
+    phone: vine.string().trim().minLength(8).maxLength(20),
+    adminRole: vine
+      .enum(['super_admin', 'ops_support', 'finance_ops', 'moderator'] as const)
+      .nullable(),
+    firstName: vine.string().trim().maxLength(80).optional().nullable(),
+    lastName: vine.string().trim().maxLength(80).optional().nullable(),
+  })
+)
+
 const statusValidator = vine.compile(
   vine.object({
     status: vine.enum(['active', 'inactive', 'suspended'] as const),
@@ -70,6 +81,14 @@ export default class AdminUsersController {
     const payload = await request.validateUsing(updateUserValidator)
     return response.ok(
       await new AdminUsersService().update(actor, params.id, payload, auditCtx(request))
+    )
+  }
+
+  async grantAdmin({ auth, request, response }: HttpContext) {
+    const actor = auth.getUserOrFail()
+    const payload = await request.validateUsing(grantAdminValidator)
+    return response.ok(
+      await new AdminUsersService().grantAdminByPhone(actor, payload, auditCtx(request))
     )
   }
 

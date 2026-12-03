@@ -63,6 +63,12 @@ export interface AdminService {
       adminRole?: AdminRole | null
     }
   ) => Promise<AdminUserItem>
+  grantAdminByPhone: (input: {
+    phone: string
+    adminRole: AdminRole | null
+    firstName?: string | null
+    lastName?: string | null
+  }) => Promise<AdminUserItem>
   setUserStatus: (id: EntityId, status: AdminUserStatus, reason?: string) => Promise<AdminUserDetail>
   deleteUser: (id: EntityId) => Promise<{ deleted: true; id: EntityId }>
   listUserActivity: (

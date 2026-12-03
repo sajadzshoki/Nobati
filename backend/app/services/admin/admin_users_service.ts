@@ -12,6 +12,8 @@ import AppException from '#exceptions/app_exception'
 import bookingConfig from '#config/booking'
 import { paginateQuery, type PaginationInput } from '#utils/pagination'
 import { normalizeName, validateNamePart } from '#utils/validation'
+import { normalizeIranianMobile } from '#utils/phone'
+import { newId } from '#utils/id'
 import { resolveAdminRole } from '#services/admin/system_admin'
 import AuditLogger, { type AuditRequestContext } from '#services/admin/audit_logger'
 
@@ -184,6 +186,100 @@ export default class AdminUsersService {
       action: 'admin.user.update',
       targetType: 'user',
       targetId: target.id,
+      beforeState,
+      afterState,
+      ...ctx,
+    })
+
+    return afterState
+  }
+
+  async grantAdminByPhone(
+    actorUser: User,
+    input: {
+      phone: string
+      adminRole: AdminRole | null
+      firstName?: string | null
+      lastName?: string | null
+    },
+    ctx?: AuditRequestContext
+  ) {
+    const actorRole = resolveAdminRole(actorUser)
+    if (actorRole !== 'super_admin') {
+      throw AppException.forbidden('فقط مدیر ارشد مجاز به افزودن یا تغییر دسترسی مدیر سیستم است.')
+    }
+
+    const phone = normalizeIranianMobile(input.phone)
+    if (!phone) {
+      throw AppException.validation('شماره موبایل معتبر وارد کنید.', 'phone')
+    }
+
+    let firstName: string | null | undefined
+    if (input.firstName !== undefined) {
+      if (input.firstName === null || input.firstName.trim() === '') {
+        firstName = null
+      } else {
+        const err = validateNamePart(input.firstName, 'نام')
+        if (err) throw AppException.validation(err, 'firstName')
+        firstName = normalizeName(input.firstName)
+      }
+    }
+
+    let lastName: string | null | undefined
+    if (input.lastName !== undefined) {
+      if (input.lastName === null || input.lastName.trim() === '') {
+        lastName = null
+      } else {
+        const err = validateNamePart(input.lastName, 'نام خانوادگی')
+        if (err) throw AppException.validation(err, 'lastName')
+        lastName = normalizeName(input.lastName)
+      }
+    }
+
+    let target = await User.query().where('phone', phone).first()
+    if (target?.deletedAt) {
+      throw AppException.conflict('USER_DELETED', 'این شماره متعلق به حساب حذف‌شده است.')
+    }
+
+    const beforeState = target ? toSafeUserSummary(target) : null
+
+    if (target) {
+      if (target.id === actorUser.id && input.adminRole !== 'super_admin') {
+        throw AppException.conflict(
+          'SELF_PROTECTION',
+          'امکان کاهش سطح دسترسی مدیر ارشد برای حساب خودتان وجود ندارد.'
+        )
+      }
+      target.adminRole = input.adminRole
+      target.isSystemAdmin = input.adminRole !== null
+      if (firstName !== undefined) target.firstName = firstName
+      if (lastName !== undefined) target.lastName = lastName
+      await target.save()
+    } else {
+      if (input.adminRole === null) {
+        throw AppException.notFound('کاربری با این شماره یافت نشد.')
+      }
+      target = await User.create({
+        id: newId(),
+        phone,
+        firstName: firstName ?? 'مدیر',
+        lastName: lastName ?? 'سیستم',
+        avatarUrl: null,
+        avatarStorageKey: null,
+        status: 'active',
+        isSystemAdmin: true,
+        adminRole: input.adminRole,
+        marketingOptIn: false,
+      })
+    }
+
+    const afterState = toSafeUserSummary(target)
+    await AuditLogger.record({
+      actorUserId: actorUser.id,
+      action: 'admin.user.grant_admin',
+      targetType: 'user',
+      targetId: target.id,
+      payload: { phone, adminRole: input.adminRole },
       beforeState,
       afterState,
       ...ctx,

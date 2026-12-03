@@ -63,6 +63,13 @@ export class ApiAdminService implements AdminService {
     return this.http.request<AdminUserItem>(`/admin/users/${id}`, { method: 'PATCH', body: input })
   }
 
+  grantAdminByPhone(input: Parameters<AdminService['grantAdminByPhone']>[0]): Promise<AdminUserItem> {
+    return this.http.request<AdminUserItem>('/admin/users/admin-access', {
+      method: 'POST',
+      body: input
+    })
+  }
+
   setUserStatus(id: EntityId, status: AdminUserStatus, reason?: string): Promise<AdminUserDetail> {
     return this.http.request<AdminUserDetail>(`/admin/users/${id}/status`, {
       method: 'POST',

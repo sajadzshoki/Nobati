@@ -1,23 +1,40 @@
 /**
  * گارد مرکزی مسیرها — meta-driven (app/types/page-meta.ts):
  *
- *   access: 'guest'      فقط مهمان‌ها (ورود/OTP)؛ کاربر واردشده → فرود حالت فعلی
+ *   /admin/login         ورود اختصاصی پنل مدیریت (مهمان یا غیرادمین مجاز؛ ادمین واردشده → /admin)
+ *   access: 'guest'      فقط مهمان‌ها (ورود/OTP اپ)؛ کاربر واردشده → فرود حالت فعلی
  *   access: 'auth'       فقط واردشده‌ها؛ مهمان → /login?redirect=…
  *   capability           نیازمند قابلیت business/employee/admin؛
- *                        مهمان → /login، فاقد قابلیت → فرود حالت معتبر
+ *                        مهمانِ مسیرهای ادمین → /admin/login، مهمانِ سایر مسیرها → /login
  *
- * قابلیت‌های کاربر فقط از session ما‌له گرفته می‌شود — نه مسیر مخفی‌شده در UI.
+ * قابلیت‌های کاربر فقط از session گرفته می‌شود — نه مسیر مخفی‌شده در UI.
  */
 export default defineNuxtRouteMiddleware((to) => {
   const { isAuthenticated } = useAuth()
   const { availableModes, currentMode, isAdmin } = useUserMode()
 
+  // ── ورود اختصاصی پنل مدیریت سیستم ──
+  if (to.path === '/admin/login') {
+    if (isAuthenticated.value && isAdmin.value) {
+      const target =
+        typeof to.query.redirect === 'string' && to.query.redirect.startsWith('/admin')
+          ? to.query.redirect
+          : '/admin'
+      return navigateTo(target)
+    }
+    return
+  }
+
   const access = to.meta.access ?? 'public'
   const capability = to.meta.capability
+  const isAdminRoute = capability === 'admin' || to.path === '/admin' || to.path.startsWith('/admin/')
 
   // ── مهمان در مسیر احرازشده/قابلیتی ──
   if ((access === 'auth' || capability) && !isAuthenticated.value) {
-    return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+    return navigateTo({
+      path: isAdminRoute ? '/admin/login' : '/login',
+      query: { redirect: to.fullPath }
+    })
   }
 
   // ── کاربر واردشده روی مسیر مهمان ──
@@ -26,13 +43,16 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(target)
   }
 
-  // ── دسترسی قابلیتی ──
+  // ── دسترسی قابلیتی پنل مدیریت ──
   if (capability === 'admin') {
     if (!isAdmin.value) {
       if (import.meta.client) {
-        useAppToast().error('دسترسی به پنل مدیریت سیستم فقط برای مدیران مجاز است.')
+        useAppToast().error('این حساب دسترسی مدیر سیستم ندارد؛ با شماره مدیر وارد شوید.')
       }
-      return navigateTo(MODE_LANDING[currentMode.value])
+      return navigateTo({
+        path: '/admin/login',
+        query: { redirect: to.fullPath }
+      })
     }
     return
   }

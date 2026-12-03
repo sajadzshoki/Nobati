@@ -32,7 +32,8 @@ import type { BusinessStatus } from '~/types/business'
 import type { EmployeeStatus } from '~/types/employee'
 import type { AuthService } from '~/services/auth/auth-service'
 import type { AdminService } from './admin-service'
-import { DEV_USERS } from '~/services/mocks/users'
+import { DEV_USERS, setMockAdminRole } from '~/services/mocks/users'
+import { isValidIranianMobile, normalizeDigits } from '~/utils/digits'
 import {
   MOCK_BUSINESSES,
   MOCK_CATEGORIES,
@@ -344,8 +345,52 @@ export class MockAdminService implements AdminService {
     if (input.adminRole !== undefined) {
       u.adminRole = input.adminRole
       u.isSystemAdmin = Boolean(input.adminRole)
+      setMockAdminRole(u.phone, input.adminRole)
     }
     this.recordAudit('admin.user.update', 'user', id, input)
+    return { ...u }
+  }
+
+  async grantAdminByPhone(input: Parameters<AdminService['grantAdminByPhone']>[0]): Promise<AdminUserItem> {
+    const phone = normalizeDigits(input.phone).replace(/\s/g, '')
+    if (!isValidIranianMobile(phone)) {
+      throw new Error('شماره موبایل معتبر وارد کنید.')
+    }
+    let u = this.users.find((x) => x.phone === phone)
+    if (u) {
+      if (input.firstName !== undefined && input.firstName !== null) u.firstName = input.firstName
+      if (input.lastName !== undefined && input.lastName !== null) u.lastName = input.lastName
+      u.fullName = `${u.firstName} ${u.lastName}`.trim() || u.phone
+      u.adminRole = input.adminRole
+      u.isSystemAdmin = input.adminRole !== null
+    } else {
+      if (!input.adminRole) {
+        throw new Error('کاربری با این شماره یافت نشد.')
+      }
+      u = {
+        id: `usr_admin_${Date.now()}`,
+        registrationSeq: this.users.length + 1,
+        phone,
+        email: null,
+        firstName: input.firstName?.trim() || 'مدیر',
+        lastName: input.lastName?.trim() || 'سیستم',
+        fullName: `${input.firstName?.trim() || 'مدیر'} ${input.lastName?.trim() || 'سیستم'}`.trim(),
+        avatarUrl: null,
+        status: 'active',
+        statusReason: null,
+        suspendedAt: null,
+        lastLoginAt: null,
+        marketingOptIn: false,
+        marketingConsentAt: null,
+        isSystemAdmin: true,
+        adminRole: input.adminRole,
+        createdAt: new Date().toISOString(),
+        deletedAt: null
+      }
+      this.users.unshift(u)
+    }
+    setMockAdminRole(phone, input.adminRole)
+    this.recordAudit('admin.user.grant_admin', 'user', u.id, { phone, adminRole: input.adminRole })
     return { ...u }
   }
 
