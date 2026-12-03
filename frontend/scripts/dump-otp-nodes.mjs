@@ -1,8 +1,14 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
-const ADB = path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'platform-tools', 'adb.exe')
+const DEFAULT_SDK = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk')
+  : path.join(os.homedir(), 'Android', 'Sdk')
+const SDK = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || DEFAULT_SDK
+const ADB = process.env.ADB_PATH || path.join(SDK, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb')
+const DUMP = process.env.ANDROID_UI_DUMP || path.join(os.tmpdir(), 'nobati-android-ui-run.xml')
 function adb(...a) {
   try {
     return execFileSync(ADB, a, { encoding: 'utf8' }).trim()
@@ -14,8 +20,8 @@ function adb(...a) {
   }
 }
 adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
-adb('pull', '/sdcard/ui.xml', 'D:/dev/nobati/android-ui-run.xml')
-const xml = fs.readFileSync('D:/dev/nobati/android-ui-run.xml', 'utf8')
+adb('pull', '/sdcard/ui.xml', DUMP)
+const xml = fs.readFileSync(DUMP, 'utf8')
 const re = /<node\b([^>]*)\/?>/g
 let m
 while ((m = re.exec(xml))) {

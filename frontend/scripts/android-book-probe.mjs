@@ -10,11 +10,15 @@ import { fileURLToPath } from 'node:url'
 // keep a minimal inline copy of the booking path for debugging.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 
-const SDK = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
-const ADB = path.join(SDK, 'platform-tools', 'adb.exe')
+const DEFAULT_SDK = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk')
+  : path.join(os.homedir(), 'Android', 'Sdk')
+const SDK = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || DEFAULT_SDK
+const ADB = process.env.ADB_PATH || path.join(SDK, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb')
 const PKG = 'app.nobati.mobile'
-const DUMP = 'D:/dev/nobati/android-ui-run.xml'
+const DUMP = process.env.ANDROID_UI_DUMP || path.join(os.tmpdir(), 'nobati-android-ui-run.xml')
 const OTP = '1234'
 const PHONE = '09129998888'
 
@@ -29,7 +33,7 @@ function adb(...args) {
   }
 }
 function sleep(ms) {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', `Start-Sleep -Milliseconds ${ms}`], { stdio: 'ignore' })
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 function dumpUi() {
   adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')

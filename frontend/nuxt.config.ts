@@ -133,4 +133,17 @@ export default defineNuxtConfig({
    * `CAPACITOR_BUILD=1 nuxt generate` flips SSR off so the shell is a pure SPA.
    */
   ssr: process.env.CAPACITOR_BUILD === '1' ? false : true,
+
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'X-Frame-Options': 'DENY',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+        'Content-Security-Policy':
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'none'"
+      }
+    }
+  }
 })
