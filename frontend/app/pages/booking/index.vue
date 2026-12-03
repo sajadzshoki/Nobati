@@ -81,6 +81,48 @@ useHead({
 
 // ثبت نوبت
 const submitting = ref(false)
+const promoCodeInput = ref('')
+const promoValidating = ref(false)
+const promoError = ref<string | null>(null)
+const appliedDiscount = ref<{
+  code: string
+  title: string
+  discountAmountToman: number
+  finalAmountToman: number
+} | null>(null)
+
+async function applyPromoCode() {
+  if (!currentService.value || !promoCodeInput.value.trim()) return
+  promoValidating.value = true
+  promoError.value = null
+  try {
+    const res = await services.discounts.validate({
+      code: promoCodeInput.value.trim(),
+      amountToman: currentService.value.price,
+      categoryId: business.value?.categoryId ?? null,
+      businessId: business.value?.id ?? null,
+      serviceId: currentService.value.id
+    })
+    appliedDiscount.value = {
+      code: res.code,
+      title: res.title,
+      discountAmountToman: res.discountAmountToman,
+      finalAmountToman: res.finalAmountToman
+    }
+    toast.success(`کد تخفیف ${res.code} اعمال شد.`)
+  } catch (err) {
+    appliedDiscount.value = null
+    promoError.value = toServiceError(err).message || 'کد تخفیف معتبر نیست.'
+  } finally {
+    promoValidating.value = false
+  }
+}
+
+function clearPromoCode() {
+  promoCodeInput.value = ''
+  promoError.value = null
+  appliedDiscount.value = null
+}
 
 /** شناسهٔ پرداخت در انتظار — صفحهٔ بازگشت درگاه (`/payments/return`) از همین می‌خواند. */
 const pendingPaymentCookie = useCookie<string | null>('wq_pending_payment', {
@@ -100,7 +142,8 @@ async function submitBooking() {
       employeeId: draft.value.employeeId === null ? null : draft.value.employeeId ?? undefined,
       start: draft.value.timeSlot.start,
       end: draft.value.timeSlot.end,
-      price: currentService.value.price
+      price: currentService.value.price,
+      ...(appliedDiscount.value ? { discountCode: appliedDiscount.value.code } : {})
     }
 
     // اول اعتبارسنجی پیش از ثبت
@@ -373,8 +416,8 @@ function handleEditStep(step: 'service' | 'employee' | 'date' | 'time') {
         </div>
 
         <!-- گام ۵: بازبینی -->
-        <div v-if="currentStep === 'review'">
-          <h2 class="t-h2 mb-4 text-foreground">بازبینی و تأیید</h2>
+        <div v-if="currentStep === 'review'" class="flex flex-col gap-4">
+          <h2 class="t-h2 text-foreground">بازبینی و تأیید</h2>
           <BookingSummary
             :draft="draft"
             :business="business"
@@ -384,6 +427,50 @@ function handleEditStep(step: 'service' | 'employee' | 'date' | 'time') {
             :warnings="warnings"
             @edit-step="handleEditStep"
           />
+
+          <!-- کد تخفیف -->
+          <div class="rounded-xl border border-line bg-surface p-4">
+            <label class="t-body-sm font-medium text-foreground">کد تخفیف دارید؟</label>
+            <div class="mt-2 flex items-center gap-2">
+              <input
+                v-model="promoCodeInput"
+                type="text"
+                dir="ltr"
+                placeholder="مثلاً NOBATI10"
+                class="flex-1 rounded-xl border border-line bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+                :disabled="Boolean(appliedDiscount)"
+              >
+              <WqButton
+                v-if="!appliedDiscount"
+                variant="secondary"
+                size="sm"
+                :loading="promoValidating"
+                :disabled="!promoCodeInput.trim()"
+                @click="applyPromoCode"
+              >
+                اعمال
+              </WqButton>
+              <WqButton
+                v-else
+                variant="tertiary"
+                size="sm"
+                @click="clearPromoCode"
+              >
+                حذف
+              </WqButton>
+            </div>
+            <p v-if="promoError" class="mt-2 text-xs text-error">{{ promoError }}</p>
+            <div
+              v-if="appliedDiscount"
+              class="mt-3 flex items-center justify-between rounded-lg bg-primary-soft/40 px-3 py-2 text-xs text-foreground"
+            >
+              <span>{{ appliedDiscount.title }} ({{ appliedDiscount.code }})</span>
+              <span class="font-semibold text-primary">
+                −{{ formatToman(appliedDiscount.discountAmountToman) }}
+                · نهایی: {{ formatToman(appliedDiscount.finalAmountToman) }}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </main>

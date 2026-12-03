@@ -49,9 +49,13 @@ import { dayContext, resolveDayAvailability, withinWindows } from '~/services/av
  * کار را می‌کند (بند ۳۳: به state سمت کاربر اعتماد نمی‌کنیم).
  */
 export class MockBookingService implements BookingService {
+  private readonly sessionCookie = tryUseNuxtApp()
+    ? useCookie<AuthSession | null>('wq_session')
+    : null
+
   /** نشست جاری (synchronous — همان الگوی فاز ۵). نبودِ نشست یعنی «لاگین نکرده». */
   private get userId(): string | null {
-    return useCookie<AuthSession | null>('wq_session').value?.user.id ?? null
+    return this.sessionCookie?.value?.user.id ?? null
   }
 
   /** نام پرسنل از همان منبع رابطه/وضعیت فاز ۱۰ — برای اسنپ‌شات لحظهٔ ثبت. */
@@ -301,6 +305,11 @@ export class MockBookingService implements BookingService {
       ? this.employeeNameOf(request.businessId, request.employeeId)
       : null
 
+    let finalPrice = request.price
+    const code = request.discountCode?.trim().toUpperCase()
+    if (code === 'NOBATI10') finalPrice = Math.max(0, Math.round(request.price * 0.9))
+    else if (code === 'WELCOME20') finalPrice = Math.max(0, Math.round(request.price * 0.8))
+
     const booking: Booking = {
       id: `bok_${Date.now()}`,
       customerId: userId,
@@ -310,7 +319,7 @@ export class MockBookingService implements BookingService {
       start: request.start,
       end: request.end,
       status: 'pending',
-      price: request.price,
+      price: finalPrice,
       // اسنپ‌شات لحظهٔ ثبت: تغییر نام، تغییر مدت یا حذف سرویس در آینده این
       // رکورد را نمی‌شکند (قیمت از قبل در `price` اسنپ‌شات می‌شد).
       ...(bookedService

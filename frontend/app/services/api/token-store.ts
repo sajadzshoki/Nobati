@@ -25,18 +25,21 @@ interface SecureStorageLike {
 }
 
 export class ApiTokenStore {
+  private readonly isHttpsClient =
+    import.meta.client && typeof window !== 'undefined' && window.location.protocol === 'https:'
+
   /** پاک‌سازی کوکی قدیمی توکن در وب — هرگز مقدار جدیدی روی آن نوشته نمی‌شود. */
   private readonly legacyTokenCookie = useCookie<string | null>(ACCESS_TOKEN_KEY, {
     default: () => null,
     sameSite: 'lax',
-    secure: !import.meta.dev,
+    secure: this.isHttpsClient,
     maxAge: MAX_AGE_SECONDS,
   })
 
   private readonly sessionCookie = useCookie<AuthSession | null>(SESSION_KEY, {
     default: () => null,
     sameSite: 'lax',
-    secure: !import.meta.dev,
+    secure: this.isHttpsClient,
     maxAge: MAX_AGE_SECONDS,
   })
 

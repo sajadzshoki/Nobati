@@ -1,20 +1,28 @@
 import type { EntityId } from '~/types/common'
 import type {
   AdminAuditItem,
+  AdminBannerItem,
   AdminBookingDetail,
   AdminBookingItem,
   AdminBusinessDetail,
   AdminBusinessItem,
   AdminBusinessScheduleView,
+  AdminCampaignItem,
   AdminCategoryItem,
+  AdminDiscountItem,
   AdminEmployeeDetail,
   AdminEmployeeItem,
   AdminOverview,
+  AdminPackageItem,
   AdminPaginated,
   AdminPaymentItem,
   AdminPaymentOpsDetail,
+  AdminPlatformSettingItem,
   AdminProfessionItem,
+  AdminReviewItem,
+  AdminSegmentPreview,
   AdminServiceItem,
+  AdminSupportTicketItem,
   AdminUserActivityItem,
   AdminUserDetail,
   AdminUserItem,
@@ -817,6 +825,113 @@ export class MockAdminService implements AdminService {
     return this.getPayment(id)
   }
 
+  private campaigns: AdminCampaignItem[] = []
+  private packages: AdminPackageItem[] = [
+    {
+      id: 'pkg_welcome',
+      name: 'بسته خوش‌آمدگویی',
+      description: '۱ نوبت هدیه برای اولین رزرو',
+      priceToman: 0,
+      isFreeGrant: true,
+      validDays: 30,
+      includedCredits: 1,
+      scopeCategoryId: null,
+      scopeBusinessId: null,
+      isActive: true,
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  private discounts: AdminDiscountItem[] = [
+    {
+      id: 'disc_nobati10',
+      code: 'NOBATI10',
+      title: 'تخفیف ۱۰ درصدی نوبتی',
+      type: 'percent',
+      value: 10,
+      maxDiscountToman: 100_000,
+      minOrderToman: 0,
+      usageLimitTotal: 500,
+      usageLimitPerUser: 1,
+      usedCount: 12,
+      scopeType: 'global',
+      scopeId: null,
+      startsAt: null,
+      endsAt: null,
+      isActive: true,
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  private reviews: AdminReviewItem[] = [
+    {
+      id: 'rev_mock_1',
+      businessId: 'biz_barber_1',
+      businessName: 'آرایشگاه کلاسیک',
+      userId: 'usr_1',
+      authorName: 'سارا محمدی',
+      rating: 5,
+      comment: 'برخورد عالی و نوبت‌دهی دقیق!',
+      status: 'pending',
+      moderatedAt: null,
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  private supportTickets: AdminSupportTicketItem[] = [
+    {
+      id: 'tkt_mock_1',
+      userId: 'usr_1',
+      userName: 'سارا محمدی',
+      userPhone: '09120000001',
+      subject: 'سوال درباره لغو نوبت',
+      category: 'booking',
+      message: 'چند ساعت قبل از نوبت می‌توانم رایگان لغو کنم؟',
+      status: 'open',
+      adminReply: null,
+      repliedAt: null,
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  private banners: AdminBannerItem[] = [
+    {
+      id: 'banner_1',
+      title: 'رزرو آنلاین بدون معطلی در نوبتی',
+      subtitle: 'اولین نوبت خود را با کد NOBATI10 ثبت کنید',
+      imageUrl: null,
+      linkUrl: '/search',
+      placement: 'home_top',
+      sortOrder: 0,
+      isActive: true,
+      createdAt: new Date().toISOString()
+    }
+  ]
+
+  private settings: AdminPlatformSettingItem[] = [
+    {
+      key: 'cancel_min_minutes_default',
+      value: 120,
+      description: 'حداقل زمان مجاز لغو نوبت قبل از شروع (دقیقه)',
+      updatedByUserId: 'usr_admin',
+      updatedAt: new Date().toISOString()
+    },
+    {
+      key: 'booking_horizon_days_default',
+      value: 30,
+      description: 'افق زمانی باز برای رزرو (روز)',
+      updatedByUserId: 'usr_admin',
+      updatedAt: new Date().toISOString()
+    },
+    {
+      key: 'maintenance_mode',
+      value: false,
+      description: 'حالت تعمیرات پلتفرم',
+      updatedByUserId: 'usr_admin',
+      updatedAt: new Date().toISOString()
+    }
+  ]
+
   async listAudit(query: Parameters<AdminService['listAudit']>[0] = {}) {
     let rows = [...this.audit]
     if (query.targetType) rows = rows.filter((a) => a.targetType === query.targetType)
@@ -826,5 +941,252 @@ export class MockAdminService implements AdminService {
       rows = rows.filter((a) => a.action.toLowerCase().includes(q) || a.targetId.toLowerCase().includes(q))
     }
     return paginate(rows, query.page, query.perPage)
+  }
+
+  // Wave 6 (M4)
+  async previewSegment(
+    ruleSpec: Parameters<AdminService['previewSegment']>[0],
+    sampleLimit = 10
+  ): Promise<AdminSegmentPreview> {
+    let matched = this.users.filter((u) => !u.deletedAt && u.status === 'active')
+    if (ruleSpec.minRegistrationSeq !== undefined) {
+      matched = matched.filter((u) => (u.registrationSeq ?? 0) >= ruleSpec.minRegistrationSeq!)
+    }
+    if (ruleSpec.maxRegistrationSeq !== undefined) {
+      matched = matched.filter((u) => (u.registrationSeq ?? 0) <= ruleSpec.maxRegistrationSeq!)
+    }
+    if (ruleSpec.marketingOptInOnly) {
+      matched = matched.filter((u) => u.marketingOptIn)
+    }
+    return {
+      count: matched.length,
+      sampleUsers: matched.slice(0, sampleLimit).map((u) => ({
+        id: u.id,
+        phone: u.phone,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        registrationSeq: u.registrationSeq,
+        createdAt: u.createdAt
+      }))
+    }
+  }
+
+  async listCampaigns(query: Parameters<AdminService['listCampaigns']>[0] = {}) {
+    let rows = [...this.campaigns]
+    if (query.status) rows = rows.filter((c) => c.status === query.status)
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async createCampaign(input: Parameters<AdminService['createCampaign']>[0]): Promise<AdminCampaignItem> {
+    const created: AdminCampaignItem = {
+      id: `cmp_${Date.now()}`,
+      name: input.name,
+      description: input.description ?? '',
+      status: 'draft',
+      channel: input.channel ?? 'in_app',
+      ruleSpec: input.ruleSpec,
+      rewardType: input.rewardType ?? 'none',
+      rewardPackageId: input.rewardPackageId ?? null,
+      rewardDiscountId: input.rewardDiscountId ?? null,
+      messageTitle: input.messageTitle,
+      messageBody: input.messageBody,
+      dryRunCount: null,
+      dryRunAt: null,
+      approvedAt: null,
+      executedCount: 0,
+      lastExecutedAt: null,
+      createdAt: new Date().toISOString()
+    }
+    this.campaigns.unshift(created)
+    this.recordAudit('admin.campaign.create', 'campaign', created.id, input)
+    return created
+  }
+
+  async dryRunCampaign(id: EntityId) {
+    const cmp = this.campaigns.find((c) => c.id === id)
+    if (!cmp) throw new Error('کمپین پیدا نشد.')
+    const preview = await this.previewSegment(cmp.ruleSpec)
+    cmp.dryRunCount = preview.count
+    cmp.dryRunAt = new Date().toISOString()
+    return { campaign: { ...cmp }, preview }
+  }
+
+  async executeCampaign(id: EntityId) {
+    const cmp = this.campaigns.find((c) => c.id === id)
+    if (!cmp) throw new Error('کمپین پیدا نشد.')
+    if (!cmp.dryRunAt) throw new Error('ابتدا پیش‌نمایش (Dry-Run) کمپین را اجرا کنید.')
+    const preview = await this.previewSegment(cmp.ruleSpec)
+    cmp.status = 'completed'
+    cmp.approvedAt = new Date().toISOString()
+    cmp.executedCount = preview.count
+    cmp.lastExecutedAt = new Date().toISOString()
+    this.recordAudit('admin.campaign.execute', 'campaign', id, { sentCount: preview.count })
+    return { campaign: { ...cmp }, sentCount: preview.count }
+  }
+
+  async listPackages(query: Parameters<AdminService['listPackages']>[0] = {}) {
+    return paginate(this.packages, query.page, query.perPage)
+  }
+
+  async createPackage(input: Parameters<AdminService['createPackage']>[0]): Promise<AdminPackageItem> {
+    const created: AdminPackageItem = {
+      id: `pkg_${Date.now()}`,
+      name: input.name,
+      description: input.description ?? '',
+      priceToman: input.priceToman ?? 0,
+      isFreeGrant: input.isFreeGrant ?? false,
+      validDays: input.validDays ?? 30,
+      includedCredits: input.includedCredits ?? 1,
+      scopeCategoryId: null,
+      scopeBusinessId: null,
+      isActive: input.isActive ?? true,
+      createdAt: new Date().toISOString()
+    }
+    this.packages.unshift(created)
+    return created
+  }
+
+  async deletePackage(id: EntityId) {
+    this.packages = this.packages.filter((p) => p.id !== id)
+    return { deleted: true as const, id }
+  }
+
+  async grantPackage(id: EntityId, userId: EntityId) {
+    this.recordAudit('admin.package.grant', 'user_package', id, { userId })
+    return { id: `upkg_${Date.now()}` }
+  }
+
+  async listDiscounts(query: Parameters<AdminService['listDiscounts']>[0] = {}) {
+    return paginate(this.discounts, query.page, query.perPage)
+  }
+
+  async createDiscount(input: Parameters<AdminService['createDiscount']>[0]): Promise<AdminDiscountItem> {
+    const created: AdminDiscountItem = {
+      id: `disc_${Date.now()}`,
+      code: input.code.trim().toUpperCase(),
+      title: input.title,
+      type: input.type,
+      value: input.value,
+      maxDiscountToman: input.maxDiscountToman ?? null,
+      minOrderToman: input.minOrderToman ?? 0,
+      usageLimitTotal: input.usageLimitTotal ?? null,
+      usageLimitPerUser: input.usageLimitPerUser ?? 1,
+      usedCount: 0,
+      scopeType: input.scopeType ?? 'global',
+      scopeId: input.scopeId ?? null,
+      startsAt: null,
+      endsAt: null,
+      isActive: input.isActive ?? true,
+      createdAt: new Date().toISOString()
+    }
+    this.discounts.unshift(created)
+    return created
+  }
+
+  async updateDiscount(id: EntityId, input: Parameters<AdminService['updateDiscount']>[1]) {
+    const row = this.discounts.find((d) => d.id === id)
+    if (!row) throw new Error('کد تخفیف پیدا نشد.')
+    if (input.isActive !== undefined) row.isActive = input.isActive
+    if (input.title !== undefined) row.title = input.title
+    return { ...row }
+  }
+
+  async deleteDiscount(id: EntityId) {
+    this.discounts = this.discounts.filter((d) => d.id !== id)
+    return { deleted: true as const, id }
+  }
+
+  async broadcastNotification(input: Parameters<AdminService['broadcastNotification']>[0]) {
+    this.recordAudit('admin.notification.broadcast', 'notification', 'broadcast', input)
+    return { sentCount: this.users.length }
+  }
+
+  async listReviews(query: Parameters<AdminService['listReviews']>[0] = {}) {
+    let rows = [...this.reviews]
+    if (query.status) rows = rows.filter((r) => r.status === query.status)
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async moderateReview(id: EntityId, decision: 'approved' | 'rejected') {
+    const row = this.reviews.find((r) => r.id === id)
+    if (!row) throw new Error('نظر پیدا نشد.')
+    row.status = decision
+    row.moderatedAt = new Date().toISOString()
+    this.recordAudit(`admin.review.${decision}`, 'review', id)
+    return { ...row }
+  }
+
+  async listSupportTickets(query: Parameters<AdminService['listSupportTickets']>[0] = {}) {
+    let rows = [...this.supportTickets]
+    if (query.status) rows = rows.filter((t) => t.status === query.status)
+    return paginate(rows, query.page, query.perPage)
+  }
+
+  async replySupportTicket(id: EntityId, input: Parameters<AdminService['replySupportTicket']>[1]) {
+    const row = this.supportTickets.find((t) => t.id === id)
+    if (!row) throw new Error('تیکت پیدا نشد.')
+    row.status = input.status
+    if (input.adminReply) {
+      row.adminReply = input.adminReply
+      row.repliedAt = new Date().toISOString()
+    }
+    this.recordAudit('admin.support.reply', 'support_ticket', id, input)
+    return { ...row }
+  }
+
+  async listBanners() {
+    return [...this.banners]
+  }
+
+  async createBanner(input: Parameters<AdminService['createBanner']>[0]): Promise<AdminBannerItem> {
+    const created: AdminBannerItem = {
+      id: `ban_${Date.now()}`,
+      title: input.title,
+      subtitle: input.subtitle ?? null,
+      imageUrl: input.imageUrl ?? null,
+      linkUrl: input.linkUrl ?? null,
+      placement: input.placement ?? 'home_top',
+      sortOrder: input.sortOrder ?? 0,
+      isActive: input.isActive ?? true,
+      createdAt: new Date().toISOString()
+    }
+    this.banners.push(created)
+    return created
+  }
+
+  async updateBanner(id: EntityId, input: Parameters<AdminService['updateBanner']>[1]) {
+    const row = this.banners.find((b) => b.id === id)
+    if (!row) throw new Error('بنر پیدا نشد.')
+    Object.assign(row, input)
+    return { ...row }
+  }
+
+  async deleteBanner(id: EntityId) {
+    this.banners = this.banners.filter((b) => b.id !== id)
+    return { deleted: true as const, id }
+  }
+
+  async listSettings() {
+    return [...this.settings]
+  }
+
+  async upsertSetting(input: Parameters<AdminService['upsertSetting']>[0]) {
+    const existing = this.settings.find((s) => s.key === input.key)
+    const now = new Date().toISOString()
+    if (existing) {
+      existing.value = input.value
+      if (input.description !== undefined) existing.description = input.description
+      existing.updatedAt = now
+      return { ...existing }
+    }
+    const created: AdminPlatformSettingItem = {
+      key: input.key,
+      value: input.value,
+      description: input.description ?? null,
+      updatedByUserId: 'usr_admin',
+      updatedAt: now
+    }
+    this.settings.push(created)
+    return created
   }
 }

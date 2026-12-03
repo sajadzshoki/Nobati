@@ -252,6 +252,25 @@ export default class PaymentService {
       return this.toDto(payment)
     }
 
+    const gateway = getPaymentGateway()
+    const isFakeMode =
+      env.get('NODE_ENV') !== 'production' &&
+      (env.get('ZARINPAL_DRIVER') === 'fake' || gateway instanceof FakeZarinpalGateway)
+
+    if (isFakeMode && status === 'VERIFY_FAIL' && gateway instanceof FakeZarinpalGateway) {
+      gateway.markVerifyFail(authority)
+      return this.verify(payment.id, payment.userId, true)
+    }
+
+    if (isFakeMode && status === 'NEEDS_REFUND') {
+      const bookingRow = await Booking.find(payment.bookingId)
+      if (bookingRow && bookingRow.status === 'pending') {
+        bookingRow.holdExpiresAt = DateTime.now().minus({ minutes: 5 })
+        await bookingRow.save()
+      }
+      return this.verify(payment.id, payment.userId, true)
+    }
+
     if (status !== 'OK') {
       return this.failPayment(payment, 'failed')
     }

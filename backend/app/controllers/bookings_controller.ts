@@ -11,6 +11,7 @@ const bookingValidator = vine.compile(
     end: vine.string(),
     price: vine.number().optional(),
     notes: vine.string().maxLength(300).optional(),
+    discountCode: vine.string().trim().maxLength(64).optional(),
   })
 )
 

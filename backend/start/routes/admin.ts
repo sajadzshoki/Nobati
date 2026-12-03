@@ -10,6 +10,11 @@ const AdminProfessionsController = () => import('#controllers/admin_professions_
 const AdminBookingsController = () => import('#controllers/admin_bookings_controller')
 const AdminServicesController = () => import('#controllers/admin_services_controller')
 const AdminPaymentsController = () => import('#controllers/admin_payments_controller')
+const AdminCampaignsController = () => import('#controllers/admin_campaigns_controller')
+const NotificationsController = () => import('#controllers/notifications_controller')
+const ReviewsController = () => import('#controllers/reviews_controller')
+const SupportController = () => import('#controllers/support_controller')
+const AdminConfigController = () => import('#controllers/admin_config_controller')
 
 /** Centralized System Admin API — strictly isolated behind `auth` + `systemAdmin`. */
 export function registerAdminRoutes() {
@@ -131,6 +136,88 @@ export function registerAdminRoutes() {
 
       // Immutable Audit Logs (U-30)
       router.get('/audit', [AdminController, 'listAudit'])
+
+      // Segmentation & Campaigns (U-34 / U-35)
+      router
+        .post('/segments/preview', [AdminCampaignsController, 'previewSegment'])
+        .use(middleware.systemAdmin({ roles: ['ops_support', 'moderator'] }))
+
+      router
+        .group(() => {
+          router.get('/', [AdminCampaignsController, 'listCampaigns'])
+          router.post('/', [AdminCampaignsController, 'storeCampaign'])
+          router.patch('/:id', [AdminCampaignsController, 'updateCampaign'])
+          router.post('/:id/dry-run', [AdminCampaignsController, 'dryRunCampaign'])
+          router.post('/:id/execute', [AdminCampaignsController, 'executeCampaign'])
+        })
+        .prefix('/campaigns')
+        .use(middleware.systemAdmin({ roles: ['ops_support'] }))
+
+      // Packages (U-34)
+      router
+        .group(() => {
+          router.get('/', [AdminCampaignsController, 'listPackages'])
+          router.post('/', [AdminCampaignsController, 'storePackage'])
+          router.patch('/:id', [AdminCampaignsController, 'updatePackage'])
+          router.delete('/:id', [AdminCampaignsController, 'destroyPackage'])
+          router.post('/:id/grant', [AdminCampaignsController, 'grantPackage'])
+        })
+        .prefix('/packages')
+        .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
+
+      // Discounts (U-34)
+      router
+        .group(() => {
+          router.get('/', [AdminCampaignsController, 'listDiscounts'])
+          router.post('/', [AdminCampaignsController, 'storeDiscount'])
+          router.patch('/:id', [AdminCampaignsController, 'updateDiscount'])
+          router.delete('/:id', [AdminCampaignsController, 'destroyDiscount'])
+        })
+        .prefix('/discounts')
+        .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support'] }))
+
+      // Notifications Broadcast (U-36)
+      router
+        .post('/notifications/broadcast', [NotificationsController, 'adminBroadcast'])
+        .use(middleware.systemAdmin({ roles: ['ops_support', 'moderator'] }))
+
+      // Reviews Moderation (U-36)
+      router
+        .group(() => {
+          router.get('/', [ReviewsController, 'listAdmin'])
+          router.post('/:id/moderate', [ReviewsController, 'moderate'])
+        })
+        .prefix('/reviews')
+        .use(middleware.systemAdmin({ roles: ['moderator', 'ops_support'] }))
+
+      // Support Tickets (U-36)
+      router
+        .group(() => {
+          router.get('/', [SupportController, 'listAdmin'])
+          router.post('/:id/reply', [SupportController, 'reply'])
+        })
+        .prefix('/support')
+        .use(middleware.systemAdmin({ roles: ['ops_support'] }))
+
+      // Banners (U-36)
+      router
+        .group(() => {
+          router.get('/', [AdminConfigController, 'listBanners'])
+          router.post('/', [AdminConfigController, 'createBanner'])
+          router.patch('/:id', [AdminConfigController, 'updateBanner'])
+          router.delete('/:id', [AdminConfigController, 'deleteBanner'])
+        })
+        .prefix('/banners')
+        .use(middleware.systemAdmin({ roles: ['moderator', 'ops_support'] }))
+
+      // Platform Settings (U-36)
+      router
+        .group(() => {
+          router.get('/', [AdminConfigController, 'listSettings'])
+          router.put('/', [AdminConfigController, 'upsertSetting'])
+        })
+        .prefix('/settings')
+        .use(middleware.systemAdmin({ roles: ['super_admin'] }))
     })
     .prefix('/admin')
     .use([middleware.auth(), middleware.systemAdmin()])

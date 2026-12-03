@@ -1,3 +1,4 @@
+import type { Request } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 
@@ -11,12 +12,33 @@ export function resolveAuthMode(raw = env.get('AUTH_MODE')): AuthMode {
   return 'dual'
 }
 
-export function getAuthCookieOptions() {
-  const isProd = app.inProduction || env.get('NODE_ENV') === 'production'
+function isRequestHttps(request?: Request): boolean {
+  if (!request) return app.inProduction || env.get('NODE_ENV') === 'production'
+  const forwardedProto = request.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+  return request.secure() || forwardedProto === 'https'
+}
+
+function isCrossSiteOrigin(request?: Request): boolean {
+  if (!request) return false
+  const origin = request.header('origin')?.trim()
+  const host = (request.header('x-forwarded-host') || request.header('host') || '').trim()
+  if (!origin || !host) return false
+  try {
+    const originHost = new URL(origin).host.toLowerCase()
+    const requestHost = host.toLowerCase()
+    return originHost !== requestHost
+  } catch {
+    return false
+  }
+}
+
+export function getAuthCookieOptions(request?: Request) {
+  const secure = isRequestHttps(request)
+  const crossSiteHttps = secure && isCrossSiteOrigin(request)
   return {
     httpOnly: true,
-    sameSite: 'lax' as const,
-    secure: isProd,
+    sameSite: crossSiteHttps ? ('none' as const) : ('lax' as const),
+    secure,
     path: '/',
     maxAge: AUTH_COOKIE_MAX_AGE_SECONDS,
   }

@@ -12,13 +12,16 @@ import { MockBookingService } from './bookings/mock-booking-service'
 import { ApiBookingService } from './bookings/api-booking-service'
 import type { NotificationService } from './notifications/notification-service'
 import { MockNotificationService } from './notifications/mock-notification-service'
-import { UnavailableNotificationService } from './notifications/unavailable-notification-service'
+import { ApiNotificationService } from './notifications/api-notification-service'
 import type { FavoriteService } from './favorites/favorite-service'
 import { MockFavoriteService } from './favorites/mock-favorite-service'
 import { ApiFavoriteService } from './favorites/api-favorite-service'
 import type { ReviewService } from './reviews/review-service'
 import { MockReviewService } from './reviews/mock-review-service'
-import { UnavailableReviewService } from './reviews/unavailable-review-service'
+import { ApiReviewService } from './reviews/api-review-service'
+import { ApiSupportService, MockSupportService, type SupportService } from './content/support-service'
+import { ApiDiscountService, MockDiscountService, type DiscountService } from './content/discount-service'
+import { ApiBannerService, MockBannerService, type BannerService } from './content/banner-service'
 import type { ChatService } from './chat/chat-service'
 import { MockChatService } from './chat/mock-chat-service'
 import { UnavailableChatService } from './chat/unavailable-chat-service'
@@ -90,6 +93,12 @@ export interface AppServices {
   employeeWorkspace: EmployeeWorkspaceService
   /** پنل مدیریت متمرکز سیستم */
   admin: AdminService
+  /** تیکت‌های پشتیبانی مشتری */
+  support: SupportService
+  /** اعتبارسنجی کد تخفیف و بسته‌های کاربر */
+  discounts: DiscountService
+  /** بنرهای تبلیغاتی و اطلاع‌رسانی */
+  banners: BannerService
 }
 
 export function createServices(): AppServices {
@@ -118,20 +127,22 @@ export function createServices(): AppServices {
       users: new ApiUserService(http, auth, avatars),
       businesses: new ApiBusinessService(http),
       bookings: new ApiBookingService(http),
-      // بدون endpoint — empty صادقانه، نه دادهٔ ساختگی mock
-      notifications: new UnavailableNotificationService(),
+      notifications: new ApiNotificationService(http),
       favorites: new ApiFavoriteService(http),
       avatars,
       owner: new ApiOwnerService(http),
       serviceManagement: new ApiServiceManagementService(http),
       employeeManagement: new ApiEmployeeManagementService(http),
       availabilityManagement: new ApiAvailabilityManagementService(http),
-      reviews: new UnavailableReviewService(),
+      reviews: new ApiReviewService(http),
       chat: new UnavailableChatService(),
       availability: new ApiAvailabilityService(http),
       payments: new ApiPaymentService(http),
       employeeWorkspace: new ApiEmployeeWorkspaceService(http),
-      admin: new ApiAdminService(http)
+      admin: new ApiAdminService(http),
+      support: new ApiSupportService(http),
+      discounts: new ApiDiscountService(http),
+      banners: new ApiBannerService(http)
     }
   }
 
@@ -157,6 +168,9 @@ export function createServices(): AppServices {
     availability: new MockAvailabilityService(),
     payments: new MockPaymentService(),
     employeeWorkspace: new MockEmployeeWorkspaceService(auth),
-    admin: new MockAdminService(auth)
+    admin: new MockAdminService(auth),
+    support: new MockSupportService(),
+    discounts: new MockDiscountService(),
+    banners: new MockBannerService()
   }
 }

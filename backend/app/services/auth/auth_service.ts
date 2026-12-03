@@ -48,6 +48,13 @@ export default class AuthService {
 
     try {
       await getSmsProvider().sendOtp(phone, code)
+      if (
+        env.get('NODE_ENV') === 'development' &&
+        env.get('SMS_DRIVER') === 'fake' &&
+        !env.get('FAKE_OTP_CODE')
+      ) {
+        console.info(`[DEV OTP] phone=${phone} code=${code}`)
+      }
     } catch (error) {
       // Do not consume user's OTP request quota when SMS delivery fails.
       await challenge.delete().catch(() => {})

@@ -6,25 +6,37 @@ import type { AuthService, OtpRequestResult, VerifyOtpInput } from './auth-servi
 /**
  * پیاده‌سازی توسعهٔ سرویس احراز هویت — بدون پیامک واقعی.
  *
- * کد OTP از پیکربندی (NUXT_PUBLIC_MOCK_OTP_CODE) خوانده می‌شود؛
- * هیچ رفتار ساختگی‌ای داخل منطق UI هاردکد نشده و با API_MODE=api
- * همین composableها به سرویس واقعی وصل می‌شوند.
+ * `sessionCookie` باید در constructor (درون context همزمان پلاگین Nuxt)
+ * ساخته شود؛ صدا زدن `useCookie()` بعد از `await delay()` باعث گم‌شدن
+ * Nuxt context و بازگشت `null` در فراخوانی‌های بعدی می‌شود.
  */
 
 const SESSION_COOKIE = 'wq_session'
 
 export class MockAuthService implements AuthService {
-  constructor(private readonly mockOtpCode: string) {}
+  private readonly sessionCookie = tryUseNuxtApp()
+    ? useCookie<AuthSession | null>(SESSION_COOKIE, {
+        default: () => null,
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 // ۳۰ روز — نشست توسعه ماندگار
+      })
+    : null
 
-  private get cookie() {
-    return useCookie<AuthSession | null>(SESSION_COOKIE, {
-      default: () => null,
-      sameSite: 'lax',
-      maxAge: 30 * 24 * 60 * 60 // ۳۰ روز — نشست توسعه ماندگار
-    })
+  private memorySession: AuthSession | null = null
+  private pendingOtp: { phone: string; code: string; expiresAt: number } | null = null
+
+  constructor(private readonly mockOtpCode: string) {
+    if (this.sessionCookie?.value) {
+      this.memorySession = this.sessionCookie.value
+    }
   }
 
-  private pendingOtp: { phone: string; code: string; expiresAt: number } | null = null
+  private writeCookie(value: AuthSession | null) {
+    this.memorySession = value
+    if (this.sessionCookie) {
+      this.sessionCookie.value = value
+    }
+  }
 
   async requestOtp(phone: string): Promise<OtpRequestResult> {
     await delay()
@@ -76,17 +88,18 @@ export class MockAuthService implements AuthService {
       issuedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
     }
-    this.cookie.value = session
+    this.writeCookie(session)
     return session
   }
 
   async getCurrentSession(): Promise<AuthSession | null> {
-    const session = this.cookie.value
+    const session = this.sessionCookie?.value ?? this.memorySession
     if (!session) return null
     if (new Date(session.expiresAt).getTime() < Date.now()) {
-      this.cookie.value = null
+      this.writeCookie(null)
       return null
     }
+    this.memorySession = session
     return session
   }
 
@@ -100,14 +113,14 @@ export class MockAuthService implements AuthService {
   }
 
   async replaceSessionUser(user: AppUser): Promise<void> {
-    const session = this.cookie.value
+    const session = this.sessionCookie?.value ?? this.memorySession
     if (!session) return
-    this.cookie.value = { ...session, user }
+    this.writeCookie({ ...session, user })
   }
 
   /** تنها نقطهٔ پاک‌سازی نشست (logout واقعی و انقضای نشست هر دو به اینجا می‌رسند). */
   private clear(): void {
-    this.cookie.value = null
+    this.writeCookie(null)
     this.pendingOtp = null
   }
 }

@@ -307,3 +307,130 @@ export interface AdminAuditItem {
   requestId: string | null
   createdAt: ISODateTime
 }
+
+export interface AdminSegmentRuleSpec {
+  minRegistrationSeq?: number
+  maxRegistrationSeq?: number
+  registeredFrom?: string
+  registeredTo?: string
+  bookingStatus?: 'never_booked' | 'has_completed' | 'any'
+  minCompletedBookings?: number
+  marketingOptInOnly?: boolean
+  inactiveDays?: number
+}
+
+export interface AdminSegmentPreview {
+  count: number
+  sampleUsers: Array<{
+    id: EntityId
+    phone: string
+    firstName: string
+    lastName: string
+    registrationSeq: number | null
+    createdAt: ISODateTime
+  }>
+}
+
+export type CampaignStatus = 'draft' | 'scheduled' | 'active' | 'paused' | 'completed'
+export type CampaignChannel = 'in_app' | 'sms' | 'both'
+export type CampaignRewardType = 'none' | 'package' | 'discount'
+
+export interface AdminCampaignItem {
+  id: EntityId
+  name: string
+  description: string
+  status: CampaignStatus
+  channel: CampaignChannel
+  ruleSpec: AdminSegmentRuleSpec
+  rewardType: CampaignRewardType
+  rewardPackageId: EntityId | null
+  rewardDiscountId: EntityId | null
+  messageTitle: string
+  messageBody: string
+  dryRunCount: number | null
+  dryRunAt: ISODateTime | null
+  approvedAt: ISODateTime | null
+  executedCount: number
+  lastExecutedAt: ISODateTime | null
+  createdAt: ISODateTime
+}
+
+export interface AdminPackageItem {
+  id: EntityId
+  name: string
+  description: string
+  priceToman: number
+  isFreeGrant: boolean
+  validDays: number
+  includedCredits: number
+  scopeCategoryId: EntityId | null
+  scopeBusinessId: EntityId | null
+  isActive: boolean
+  createdAt: ISODateTime
+}
+
+export interface AdminDiscountItem {
+  id: EntityId
+  code: string
+  title: string
+  type: 'percent' | 'fixed_toman'
+  value: number
+  maxDiscountToman: number | null
+  minOrderToman: number
+  usageLimitTotal: number | null
+  usageLimitPerUser: number
+  usedCount: number
+  scopeType: 'global' | 'category' | 'business' | 'service'
+  scopeId: EntityId | null
+  startsAt: ISODateTime | null
+  endsAt: ISODateTime | null
+  isActive: boolean
+  createdAt: ISODateTime
+}
+
+export interface AdminReviewItem {
+  id: EntityId
+  businessId: EntityId
+  businessName: string
+  userId: EntityId
+  authorName: string
+  rating: number
+  comment: string
+  status: 'pending' | 'approved' | 'rejected'
+  moderatedAt: ISODateTime | null
+  createdAt: ISODateTime
+}
+
+export interface AdminSupportTicketItem {
+  id: EntityId
+  userId: EntityId
+  userName: string
+  userPhone: string | null
+  subject: string
+  category: 'booking' | 'payment' | 'account' | 'business' | 'other'
+  message: string
+  status: 'open' | 'in_progress' | 'resolved' | 'closed'
+  adminReply: string | null
+  repliedAt: ISODateTime | null
+  createdAt: ISODateTime
+}
+
+export interface AdminBannerItem {
+  id: EntityId
+  title: string
+  subtitle: string | null
+  imageUrl: string | null
+  linkUrl: string | null
+  placement: 'home_top' | 'home_mid' | 'search'
+  sortOrder: number
+  isActive: boolean
+  createdAt: ISODateTime
+}
+
+export interface AdminPlatformSettingItem {
+  key: string
+  value: unknown
+  description: string | null
+  updatedByUserId: EntityId | null
+  updatedAt: ISODateTime
+}

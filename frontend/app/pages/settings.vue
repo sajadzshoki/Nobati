@@ -93,8 +93,13 @@ function chooseTheme(value: ThemePreference): void {
         to="/notifications"
         icon="i-lucide-bell"
         title="اعلان‌ها"
-        subtitle="یادآوری نوبت و پاسخ کسب‌وکارها"
-        badge="به‌زودی"
+        subtitle="یادآوری نوبت، کمپین‌ها و پاسخ پشتیبانی"
+      />
+      <SettingsRow
+        to="/support"
+        icon="i-lucide-life-buoy"
+        title="پشتیبانی و تیکت‌ها"
+        subtitle="ارسال پیام و پیگیری پاسخ تیم پشتیبانی"
       />
       <SettingsRow
         to="/saved"
@@ -102,10 +107,6 @@ function chooseTheme(value: ThemePreference): void {
         title="کسب‌وکارهای نشان‌شده"
         :value="`${toFaDigits(savedCount)} مورد`"
       />
-      <template #footer>
-        اعلان‌ها در فاز مخصوص خودش ساخته می‌شود؛ تا آن زمان نوبت‌هایتان را در
-        تب «نوبت‌ها» دنبال کنید.
-      </template>
     </SettingsSection>
 
     <!-- ── حساب ── -->

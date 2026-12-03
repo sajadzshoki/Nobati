@@ -17,6 +17,7 @@ import AvailabilityQueryService from '#services/availability/availability_query_
 import { toBookingDto } from '#transformers/domain_transformers'
 import AppException from '#exceptions/app_exception'
 import ActivityService from '#services/analytics/activity_service'
+import DiscountService from '#services/campaigns/discount_service'
 
 export type CreateBookingInput = {
   businessId: string
@@ -26,6 +27,7 @@ export type CreateBookingInput = {
   end: string
   price?: number
   notes?: string
+  discountCode?: string
 }
 
 export default class BookingService {
@@ -141,7 +143,34 @@ export default class BookingService {
         const paymentMode =
           service.paymentMode === 'inherit' ? business.paymentMode : service.paymentMode
         const needsOnline = paymentMode === 'online_zarinpal'
-        const holdExpires = needsOnline
+
+        let finalPriceToman = service.priceToman
+        let discountId: string | null = null
+        let discountAmountToman = 0
+        let originalPriceToman: number | null = null
+        let appliedDiscount: Awaited<ReturnType<DiscountService['validateForOrder']>> | null = null
+
+        if (input.discountCode?.trim()) {
+          const discSvc = new DiscountService()
+          appliedDiscount = await discSvc.validateForOrder(
+            userId,
+            input.discountCode,
+            {
+              amountToman: service.priceToman,
+              categoryId: business.categoryId,
+              businessId: business.id,
+              serviceId: service.id,
+            },
+            trx
+          )
+          originalPriceToman = service.priceToman
+          discountId = appliedDiscount.discount.id
+          discountAmountToman = appliedDiscount.discountAmountToman
+          finalPriceToman = appliedDiscount.finalAmountToman
+        }
+
+        const actuallyNeedsOnline = needsOnline && finalPriceToman > 0
+        const holdExpires = actuallyNeedsOnline
           ? DateTime.now().plus({ minutes: bookingConfig.pendingHoldMinutes })
           : null
 
@@ -155,9 +184,16 @@ export default class BookingService {
             resourceKey,
             startAt,
             endAt,
-            status: needsOnline ? 'pending' : 'confirmed',
-            paymentStatus: needsOnline ? 'pending' : 'unpaid',
-            priceToman: service.priceToman,
+            status: actuallyNeedsOnline ? 'pending' : 'confirmed',
+            paymentStatus: actuallyNeedsOnline
+              ? 'pending'
+              : needsOnline && discountAmountToman > 0
+                ? 'paid'
+                : 'unpaid',
+            priceToman: finalPriceToman,
+            discountId,
+            discountAmountToman,
+            originalPriceToman,
             serviceNameSnapshot: service.name,
             serviceDurationSnapshot: service.durationMinutes,
             employeeNameSnapshot: employee ? employee.displayName : null,
@@ -166,6 +202,16 @@ export default class BookingService {
           },
           { client: trx }
         )
+
+        if (appliedDiscount) {
+          await new DiscountService().redeemInTransaction(
+            trx,
+            appliedDiscount.discount,
+            userId,
+            row.id,
+            discountAmountToman
+          )
+        }
 
         await BookingEvent.create(
           {
@@ -194,7 +240,7 @@ export default class BookingService {
           )
         }
 
-        return { booking: row, paymentRequired: needsOnline }
+        return { booking: row, paymentRequired: actuallyNeedsOnline }
       })
 
       await ActivityService.recordSafe({

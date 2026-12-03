@@ -3,6 +3,17 @@ import app from '@adonisjs/core/services/app'
 import AppException from '#exceptions/app_exception'
 import { newId } from '#utils/id'
 import { fetchJson, HttpNetworkError, HttpTimeoutError } from '#utils/http_client'
+import fs from 'node:fs'
+import path from 'node:path'
+
+type FakeAuthorityState = {
+  amountRial: number
+  paid: boolean
+  refunded: boolean
+  refId?: string
+  refundRef?: string
+  forceVerifyFail?: boolean
+}
 
 export interface PaymentGateway {
   requestPayment(input: {
@@ -33,12 +44,56 @@ export interface PaymentGateway {
  * is configured. Mirrors `FakeSmsProvider` / `FakeObjectStorage`.
  */
 export class FakeZarinpalGateway implements PaymentGateway {
-  authorities = new Map<
-    string,
-    { amountRial: number; paid: boolean; refunded: boolean; refId?: string; refundRef?: string }
-  >()
+  authorities = new Map<string, FakeAuthorityState>()
   /** When true, the next refundPayment call returns ok:false. */
   failNextRefund = false
+
+  private persistPath(): string | null {
+    if (app.inTest) return null
+    try {
+      return path.join(app.makePath('tmp'), 'fake-zarinpal-authorities.json')
+    } catch {
+      return null
+    }
+  }
+
+  constructor() {
+    this.loadFromDisk()
+  }
+
+  private loadFromDisk() {
+    const file = this.persistPath()
+    if (!file) return
+    try {
+      if (fs.existsSync(file)) {
+        const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, FakeAuthorityState>
+        for (const [k, v] of Object.entries(raw)) {
+          this.authorities.set(k, v)
+        }
+      }
+    } catch {
+      // Ignore corrupt dev cache
+    }
+  }
+
+  private saveToDisk() {
+    const file = this.persistPath()
+    if (!file) return
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(file, JSON.stringify(Object.fromEntries(this.authorities.entries())), 'utf8')
+    } catch {
+      // Ignore write failures in read-only environments
+    }
+  }
+
+  markVerifyFail(authority: string) {
+    const row = this.authorities.get(authority)
+    if (row) {
+      row.forceVerifyFail = true
+      this.saveToDisk()
+    }
+  }
 
   checkoutUrlFor(input: { authority: string; amountRial: number; callbackUrl: string }): string {
     try {
@@ -55,6 +110,7 @@ export class FakeZarinpalGateway implements PaymentGateway {
   async requestPayment(input: { amountRial: number; description: string; callbackUrl: string }) {
     const authority = `FAKE-${newId()}`
     this.authorities.set(authority, { amountRial: input.amountRial, paid: false, refunded: false })
+    this.saveToDisk()
     return {
       authority,
       paymentUrl: this.checkoutUrlFor({
@@ -67,9 +123,12 @@ export class FakeZarinpalGateway implements PaymentGateway {
 
   async verifyPayment(input: { authority: string; amountRial: number }) {
     const row = this.authorities.get(input.authority)
-    if (!row || row.amountRial !== input.amountRial) return { ok: false }
+    if (!row || row.amountRial !== input.amountRial || row.forceVerifyFail) {
+      return { ok: false }
+    }
     row.paid = true
     row.refId = `REF-${newId().slice(0, 8)}`
+    this.saveToDisk()
     return { ok: true, refId: row.refId }
   }
 
@@ -91,6 +150,7 @@ export class FakeZarinpalGateway implements PaymentGateway {
     }
     row.refunded = true
     row.refundRef = `RFD-${newId().slice(0, 8)}`
+    this.saveToDisk()
     return { ok: true, refundRef: row.refundRef, raw: { refId: input.refId ?? null } }
   }
 }

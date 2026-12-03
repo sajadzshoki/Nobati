@@ -2,20 +2,28 @@ import type { EntityId } from '~/types/common'
 import type { ApiHttpClient } from '~/services/api/http-client'
 import type {
   AdminAuditItem,
+  AdminBannerItem,
   AdminBookingDetail,
   AdminBookingItem,
   AdminBusinessDetail,
   AdminBusinessItem,
   AdminBusinessScheduleView,
+  AdminCampaignItem,
   AdminCategoryItem,
+  AdminDiscountItem,
   AdminEmployeeDetail,
   AdminEmployeeItem,
   AdminOverview,
+  AdminPackageItem,
   AdminPaginated,
   AdminPaymentItem,
   AdminPaymentOpsDetail,
+  AdminPlatformSettingItem,
   AdminProfessionItem,
+  AdminReviewItem,
+  AdminSegmentPreview,
   AdminServiceItem,
+  AdminSupportTicketItem,
   AdminUserActivityItem,
   AdminUserDetail,
   AdminUserItem,
@@ -374,6 +382,189 @@ export class ApiAdminService implements AdminService {
   ): Promise<AdminPaginated<AdminAuditItem>> {
     return this.http.request<AdminPaginated<AdminAuditItem>>('/admin/audit', {
       query: cleanQuery({ page: 1, ...query })
+    })
+  }
+
+  // Wave 6 (M4)
+  previewSegment(
+    ruleSpec: Parameters<AdminService['previewSegment']>[0],
+    sampleLimit = 10
+  ): Promise<AdminSegmentPreview> {
+    return this.http.request<AdminSegmentPreview>('/admin/segments/preview', {
+      method: 'POST',
+      body: { ruleSpec, sampleLimit }
+    })
+  }
+
+  listCampaigns(
+    query?: Parameters<AdminService['listCampaigns']>[0]
+  ): Promise<AdminPaginated<AdminCampaignItem>> {
+    return this.http.request<AdminPaginated<AdminCampaignItem>>('/admin/campaigns', {
+      query: cleanQuery(query)
+    })
+  }
+
+  createCampaign(input: Parameters<AdminService['createCampaign']>[0]): Promise<AdminCampaignItem> {
+    return this.http.request<AdminCampaignItem>('/admin/campaigns', {
+      method: 'POST',
+      body: input
+    })
+  }
+
+  dryRunCampaign(
+    id: EntityId
+  ): Promise<{ campaign: AdminCampaignItem; preview: AdminSegmentPreview }> {
+    return this.http.request<{ campaign: AdminCampaignItem; preview: AdminSegmentPreview }>(
+      `/admin/campaigns/${id}/dry-run`,
+      { method: 'POST' }
+    )
+  }
+
+  executeCampaign(id: EntityId): Promise<{ campaign: AdminCampaignItem; sentCount: number }> {
+    return this.http.request<{ campaign: AdminCampaignItem; sentCount: number }>(
+      `/admin/campaigns/${id}/execute`,
+      { method: 'POST' }
+    )
+  }
+
+  listPackages(
+    query?: Parameters<AdminService['listPackages']>[0]
+  ): Promise<AdminPaginated<AdminPackageItem>> {
+    return this.http.request<AdminPaginated<AdminPackageItem>>('/admin/packages', {
+      query: cleanQuery(query)
+    })
+  }
+
+  createPackage(input: Parameters<AdminService['createPackage']>[0]): Promise<AdminPackageItem> {
+    return this.http.request<AdminPackageItem>('/admin/packages', {
+      method: 'POST',
+      body: input
+    })
+  }
+
+  deletePackage(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
+    return this.http.request<{ deleted: true; id: EntityId }>(`/admin/packages/${id}`, {
+      method: 'DELETE'
+    })
+  }
+
+  grantPackage(id: EntityId, userId: EntityId): Promise<{ id: EntityId }> {
+    return this.http.request<{ id: EntityId }>(`/admin/packages/${id}/grant`, {
+      method: 'POST',
+      body: { userId }
+    })
+  }
+
+  listDiscounts(
+    query?: Parameters<AdminService['listDiscounts']>[0]
+  ): Promise<AdminPaginated<AdminDiscountItem>> {
+    return this.http.request<AdminPaginated<AdminDiscountItem>>('/admin/discounts', {
+      query: cleanQuery(query)
+    })
+  }
+
+  createDiscount(input: Parameters<AdminService['createDiscount']>[0]): Promise<AdminDiscountItem> {
+    return this.http.request<AdminDiscountItem>('/admin/discounts', {
+      method: 'POST',
+      body: input
+    })
+  }
+
+  updateDiscount(
+    id: EntityId,
+    input: Parameters<AdminService['updateDiscount']>[1]
+  ): Promise<AdminDiscountItem> {
+    return this.http.request<AdminDiscountItem>(`/admin/discounts/${id}`, {
+      method: 'PATCH',
+      body: input
+    })
+  }
+
+  deleteDiscount(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
+    return this.http.request<{ deleted: true; id: EntityId }>(`/admin/discounts/${id}`, {
+      method: 'DELETE'
+    })
+  }
+
+  broadcastNotification(
+    input: Parameters<AdminService['broadcastNotification']>[0]
+  ): Promise<{ sentCount: number }> {
+    return this.http.request<{ sentCount: number }>('/admin/notifications/broadcast', {
+      method: 'POST',
+      body: input
+    })
+  }
+
+  listReviews(
+    query?: Parameters<AdminService['listReviews']>[0]
+  ): Promise<AdminPaginated<AdminReviewItem>> {
+    return this.http.request<AdminPaginated<AdminReviewItem>>('/admin/reviews', {
+      query: cleanQuery(query)
+    })
+  }
+
+  moderateReview(id: EntityId, decision: 'approved' | 'rejected'): Promise<AdminReviewItem> {
+    return this.http.request<AdminReviewItem>(`/admin/reviews/${id}/moderate`, {
+      method: 'POST',
+      body: { decision }
+    })
+  }
+
+  listSupportTickets(
+    query?: Parameters<AdminService['listSupportTickets']>[0]
+  ): Promise<AdminPaginated<AdminSupportTicketItem>> {
+    return this.http.request<AdminPaginated<AdminSupportTicketItem>>('/admin/support', {
+      query: cleanQuery(query)
+    })
+  }
+
+  replySupportTicket(
+    id: EntityId,
+    input: Parameters<AdminService['replySupportTicket']>[1]
+  ): Promise<AdminSupportTicketItem> {
+    return this.http.request<AdminSupportTicketItem>(`/admin/support/${id}/reply`, {
+      method: 'POST',
+      body: input
+    })
+  }
+
+  listBanners(): Promise<AdminBannerItem[]> {
+    return this.http.request<AdminBannerItem[]>('/admin/banners')
+  }
+
+  createBanner(input: Parameters<AdminService['createBanner']>[0]): Promise<AdminBannerItem> {
+    return this.http.request<AdminBannerItem>('/admin/banners', {
+      method: 'POST',
+      body: input
+    })
+  }
+
+  updateBanner(
+    id: EntityId,
+    input: Parameters<AdminService['updateBanner']>[1]
+  ): Promise<AdminBannerItem> {
+    return this.http.request<AdminBannerItem>(`/admin/banners/${id}`, {
+      method: 'PATCH',
+      body: input
+    })
+  }
+
+  deleteBanner(id: EntityId): Promise<{ deleted: true; id: EntityId }> {
+    return this.http.request<{ deleted: true; id: EntityId }>(`/admin/banners/${id}`, {
+      method: 'DELETE'
+    })
+  }
+
+  listSettings(): Promise<AdminPlatformSettingItem[]> {
+    return this.http.request<AdminPlatformSettingItem[]>('/admin/settings')
+  }
+
+  upsertSetting(
+    input: Parameters<AdminService['upsertSetting']>[0]
+  ): Promise<AdminPlatformSettingItem> {
+    return this.http.request<AdminPlatformSettingItem>('/admin/settings', {
+      method: 'PUT',
+      body: input
     })
   }
 }

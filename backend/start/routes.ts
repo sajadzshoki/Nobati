@@ -23,6 +23,11 @@ const MediaController = () => import('#controllers/media_controller')
 const EmployeeInvitesController = () => import('#controllers/employee_invites_controller')
 const EmployeeWorkspaceController = () => import('#controllers/employee_workspace_controller')
 const AnalyticsController = () => import('#controllers/analytics_controller')
+const DiscountsController = () => import('#controllers/discounts_controller')
+const NotificationsController = () => import('#controllers/notifications_controller')
+const ReviewsController = () => import('#controllers/reviews_controller')
+const SupportController = () => import('#controllers/support_controller')
+const AdminConfigController = () => import('#controllers/admin_config_controller')
 import { registerAdminRoutes } from '#start/routes/admin'
 
 router.get('/health', [HealthController, 'handle'])
@@ -51,6 +56,11 @@ router.get('/businesses/:id/employees', [BusinessesController, 'employees'])
 router.get('/businesses/:id/availability', [BusinessesController, 'availability'])
 router.get('/businesses/:id/availability/range', [BusinessesController, 'availabilityRange'])
 router.get('/businesses/:id/slots', [BusinessesController, 'slots'])
+router.get('/businesses/:id/reviews', [ReviewsController, 'listForBusiness'])
+router
+  .post('/businesses/:id/reviews', [ReviewsController, 'createForBusiness'])
+  .use(middleware.auth())
+router.get('/banners', [AdminConfigController, 'listPublicBanners'])
 router
   .get('/services/:id/history-snapshot', [HistoryController, 'serviceSnapshot'])
   .use(middleware.auth())
@@ -87,8 +97,29 @@ router
     router.delete('/me', [UsersController, 'destroyMe'])
     router.post('/me/avatar', [UsersController, 'uploadAvatar'])
     router.delete('/me/avatar', [UsersController, 'deleteAvatar'])
+    router.get('/me/packages', [DiscountsController, 'myPackages'])
   })
   .prefix('/users')
+  .use(middleware.auth())
+
+router.post('/discounts/validate', [DiscountsController, 'validate']).use(middleware.auth())
+
+router
+  .group(() => {
+    router.get('/', [NotificationsController, 'listMine'])
+    router.get('/unread-count', [NotificationsController, 'unreadCount'])
+    router.post('/read-all', [NotificationsController, 'markAllRead'])
+    router.post('/:id/read', [NotificationsController, 'markRead'])
+  })
+  .prefix('/notifications')
+  .use(middleware.auth())
+
+router
+  .group(() => {
+    router.get('/tickets', [SupportController, 'listMine'])
+    router.post('/tickets', [SupportController, 'create'])
+  })
+  .prefix('/support')
   .use(middleware.auth())
 
 router

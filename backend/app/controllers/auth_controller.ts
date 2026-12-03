@@ -49,7 +49,7 @@ export default class AuthController {
     const shouldSetCookie =
       authMode === 'cookie' || (authMode === 'dual' && clientPlatform !== 'native')
     if (shouldSetCookie) {
-      response.cookie(AUTH_COOKIE_NAME, session.accessToken, getAuthCookieOptions())
+      response.cookie(AUTH_COOKIE_NAME, session.accessToken, getAuthCookieOptions(request))
     }
 
     const shouldRedactBodyToken =
@@ -86,7 +86,7 @@ export default class AuthController {
     const authService = new AuthService()
     await authService.logout(user, token?.identifier as string | number | undefined, request.ip())
     if (resolveAuthMode() !== 'bearer') {
-      response.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions())
+      response.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions(request))
     }
     return response.noContent()
   }

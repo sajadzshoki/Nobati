@@ -6,25 +6,36 @@ import type { EmployeeStatus } from '~/types/employee'
 import type { ServiceStatus } from '~/types/service'
 import type {
   AdminAuditItem,
+  AdminBannerItem,
   AdminBookingDetail,
   AdminBookingItem,
   AdminBusinessDetail,
   AdminBusinessItem,
   AdminBusinessScheduleView,
+  AdminCampaignItem,
   AdminCategoryItem,
+  AdminDiscountItem,
   AdminEmployeeDetail,
   AdminEmployeeItem,
   AdminOverview,
+  AdminPackageItem,
   AdminPaginated,
   AdminPaymentItem,
   AdminPaymentOpsDetail,
   AdminPaymentStatus,
+  AdminPlatformSettingItem,
   AdminProfessionItem,
+  AdminReviewItem,
+  AdminSegmentPreview,
+  AdminSegmentRuleSpec,
   AdminServiceItem,
+  AdminSupportTicketItem,
   AdminUserActivityItem,
   AdminUserDetail,
   AdminUserItem,
   AdminUserStatus,
+  CampaignChannel,
+  CampaignRewardType,
   ServicePaymentMode
 } from '~/types/admin'
 
@@ -288,4 +299,72 @@ export interface AdminService {
     dateFrom?: string
     dateTo?: string
   }) => Promise<AdminPaginated<AdminAuditItem>>
+
+  // Wave 6 (M4): Segmentation, Campaigns, Packages, Discounts
+  previewSegment: (ruleSpec: AdminSegmentRuleSpec, sampleLimit?: number) => Promise<AdminSegmentPreview>
+  listCampaigns: (query?: { page?: number; perPage?: number; status?: string }) => Promise<AdminPaginated<AdminCampaignItem>>
+  createCampaign: (input: {
+    name: string
+    description?: string
+    channel?: CampaignChannel
+    ruleSpec: AdminSegmentRuleSpec
+    rewardType?: CampaignRewardType
+    rewardPackageId?: string | null
+    rewardDiscountId?: string | null
+    messageTitle: string
+    messageBody: string
+  }) => Promise<AdminCampaignItem>
+  dryRunCampaign: (id: EntityId) => Promise<{ campaign: AdminCampaignItem; preview: AdminSegmentPreview }>
+  executeCampaign: (id: EntityId) => Promise<{ campaign: AdminCampaignItem; sentCount: number }>
+
+  listPackages: (query?: { page?: number; perPage?: number; q?: string }) => Promise<AdminPaginated<AdminPackageItem>>
+  createPackage: (input: {
+    name: string
+    description?: string
+    priceToman?: number
+    isFreeGrant?: boolean
+    validDays?: number
+    includedCredits?: number
+    isActive?: boolean
+  }) => Promise<AdminPackageItem>
+  deletePackage: (id: EntityId) => Promise<{ deleted: true; id: EntityId }>
+  grantPackage: (id: EntityId, userId: EntityId) => Promise<{ id: EntityId }>
+
+  listDiscounts: (query?: { page?: number; perPage?: number; q?: string }) => Promise<AdminPaginated<AdminDiscountItem>>
+  createDiscount: (input: {
+    code: string
+    title: string
+    type: 'percent' | 'fixed_toman'
+    value: number
+    maxDiscountToman?: number | null
+    minOrderToman?: number
+    usageLimitTotal?: number | null
+    usageLimitPerUser?: number
+    scopeType?: 'global' | 'category' | 'business' | 'service'
+    scopeId?: string | null
+    isActive?: boolean
+  }) => Promise<AdminDiscountItem>
+  updateDiscount: (id: EntityId, input: { isActive?: boolean; title?: string }) => Promise<AdminDiscountItem>
+  deleteDiscount: (id: EntityId) => Promise<{ deleted: true; id: EntityId }>
+
+  // Wave 6 (M4): Broadcast, Reviews, Support, Banners, Settings
+  broadcastNotification: (input: { title: string; body: string; actionUrl?: string | null }) => Promise<{ sentCount: number }>
+  listReviews: (query?: { page?: number; perPage?: number; status?: string }) => Promise<AdminPaginated<AdminReviewItem>>
+  moderateReview: (id: EntityId, decision: 'approved' | 'rejected') => Promise<AdminReviewItem>
+  listSupportTickets: (query?: { page?: number; perPage?: number; status?: string; q?: string }) => Promise<AdminPaginated<AdminSupportTicketItem>>
+  replySupportTicket: (id: EntityId, input: { status: 'open' | 'in_progress' | 'resolved' | 'closed'; adminReply?: string }) => Promise<AdminSupportTicketItem>
+  listBanners: () => Promise<AdminBannerItem[]>
+  createBanner: (input: {
+    title: string
+    subtitle?: string | null
+    imageUrl?: string | null
+    linkUrl?: string | null
+    placement?: 'home_top' | 'home_mid' | 'search'
+    sortOrder?: number
+    isActive?: boolean
+  }) => Promise<AdminBannerItem>
+  updateBanner: (id: EntityId, input: { isActive?: boolean; title?: string; subtitle?: string | null; imageUrl?: string | null; linkUrl?: string | null }) => Promise<AdminBannerItem>
+  deleteBanner: (id: EntityId) => Promise<{ deleted: true; id: EntityId }>
+  listSettings: () => Promise<AdminPlatformSettingItem[]>
+  upsertSetting: (input: { key: string; value: unknown; description?: string | null }) => Promise<AdminPlatformSettingItem>
 }

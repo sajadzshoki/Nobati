@@ -24,6 +24,13 @@ const navItems = [
   { to: '/admin/bookings', label: 'نوبت‌ها', icon: 'i-lucide-calendar-clock' },
   { to: '/admin/services', label: 'سرویس‌ها', icon: 'i-lucide-sparkles' },
   { to: '/admin/payments', label: 'پرداخت‌ها و استرداد', icon: 'i-lucide-credit-card' },
+  { to: '/admin/campaigns', label: 'کمپین‌ها و سگمنت‌ها', icon: 'i-lucide-megaphone' },
+  { to: '/admin/discounts', label: 'کدهای تخفیف', icon: 'i-lucide-ticket-percent' },
+  { to: '/admin/packages', label: 'بسته‌ها و اعتبار', icon: 'i-lucide-package' },
+  { to: '/admin/reviews', label: 'نظرات کاربران', icon: 'i-lucide-message-square-quote' },
+  { to: '/admin/support', label: 'تیکت‌های پشتیبانی', icon: 'i-lucide-life-buoy' },
+  { to: '/admin/banners', label: 'بنرها و اعلان همگانی', icon: 'i-lucide-image' },
+  { to: '/admin/settings', label: 'تنظیمات پلتفرم', icon: 'i-lucide-sliders-horizontal' },
   { to: '/admin/audit', label: 'گزارش ممیزی', icon: 'i-lucide-shield-check' }
 ]
 

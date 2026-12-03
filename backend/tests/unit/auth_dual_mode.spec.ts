@@ -13,12 +13,27 @@ test.group('AUTH_MODE dual cookie/bearer helpers', () => {
     assert.equal(resolveAuthMode('dual'), 'dual')
   })
 
-  test('getAuthCookieOptions sets HttpOnly and SameSite=lax', ({ assert }) => {
+  test('getAuthCookieOptions sets HttpOnly and SameSite=lax by default, and SameSite=none+Secure on cross-site HTTPS', ({
+    assert,
+  }) => {
     const opts = getAuthCookieOptions()
     assert.isTrue(opts.httpOnly)
     assert.equal(opts.sameSite, 'lax')
     assert.equal(opts.path, '/')
     assert.isAbove(opts.maxAge, 0)
+
+    const crossSite = getAuthCookieOptions({
+      header(name: string) {
+        if (name.toLowerCase() === 'origin') return 'https://3000-sandbox.e2b.app'
+        if (name.toLowerCase() === 'host') return '3333-sandbox.e2b.app'
+        if (name.toLowerCase() === 'x-forwarded-proto') return 'https'
+        return undefined
+      },
+      secure: () => true,
+    } as never)
+    assert.isTrue(crossSite.httpOnly)
+    assert.isTrue(crossSite.secure)
+    assert.equal(crossSite.sameSite, 'none')
   })
 
   test('resolveAuthorizationHeader enforces bearer, cookie, and dual precedence', ({ assert }) => {
