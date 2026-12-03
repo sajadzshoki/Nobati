@@ -581,6 +581,8 @@ export default class BookingService {
       return toBookingDto(b, {
         businessName: biz?.name ?? null,
         categoryName: cat?.name ?? null,
+        cancelMinMinutesBeforeStart:
+          biz?.cancelMinMinutesBeforeStart ?? bookingConfig.cancelMinMinutesBeforeStart,
       })
     })
   }

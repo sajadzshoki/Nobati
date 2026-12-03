@@ -97,6 +97,8 @@ export function useCustomerBookings() {
         serviceName: serviceHistory?.name ?? 'سرویس حذف‌شده',
         employeeName: booking.employeeId ? (employeeHistory?.name ?? 'پرسنل حذف‌شده') : undefined,
         businessCategoryName: booking.categoryName ?? category?.name,
+        cancelMinMinutesBeforeStart:
+          booking.cancelMinMinutesBeforeStart ?? biz?.cancelMinMinutesBeforeStart ?? null,
         serviceDuration: serviceHistory?.durationMinutes
           ?? Math.max(
             0,
@@ -206,7 +208,9 @@ export function useCustomerBookings() {
   }
 
   /** سیاست مشترک UI/سرویس (config/booking-policy) — صفحه خودش قاعده نمی‌سازد. */
-  function cancelBlock(booking: Pick<Booking, 'status' | 'start'>): BookingCancelBlock {
+  function cancelBlock(
+    booking: Pick<Booking, 'status' | 'start' | 'cancelMinMinutesBeforeStart'>
+  ): BookingCancelBlock {
     return bookingCancelBlock(booking)
   }
 

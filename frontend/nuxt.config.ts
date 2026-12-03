@@ -63,7 +63,7 @@ export default defineNuxtConfig({
         {
           name: 'viewport',
           content:
-            'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no'
+            'width=device-width, initial-scale=1, viewport-fit=cover'
         },
         {
           name: 'description',

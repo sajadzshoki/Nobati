@@ -272,6 +272,16 @@ export default class PaymentService {
     }
 
     if (status !== 'OK') {
+      const booking = await Booking.find(payment.bookingId)
+      const holdStillValid = Boolean(
+        booking &&
+        booking.status === 'pending' &&
+        booking.holdExpiresAt &&
+        booking.holdExpiresAt > DateTime.now()
+      )
+      if (holdStillValid) {
+        return this.failPaymentKeepHold(payment)
+      }
       return this.failPayment(payment, 'failed')
     }
     return this.verify(payment.id, payment.userId, true)
@@ -437,6 +447,17 @@ export default class PaymentService {
         },
         trx
       )
+      console.error(
+        '[ALERT:NEEDS_REFUND]',
+        JSON.stringify({
+          paymentId: locked.id,
+          bookingId: locked.bookingId,
+          userId: locked.userId,
+          amountToman: locked.amountToman,
+          refId: result.refId ?? null,
+          reason,
+        })
+      )
     })
 
     await payment.refresh()
@@ -446,6 +467,31 @@ export default class PaymentService {
   async getById(userId: string, id: string) {
     const payment = await Payment.find(id)
     if (!payment || payment.userId !== userId) return null
+    return this.toDto(payment)
+  }
+
+  /**
+   * User cancelled at the gateway (Status=NOK) while the booking hold is still active:
+   * mark this payment attempt as `failed` without cancelling the booking so the user
+   * can retry initiating a fresh payment before `holdExpiresAt`.
+   */
+  private async failPaymentKeepHold(payment: Payment) {
+    await db.transaction(async (trx) => {
+      payment.useTransaction(trx)
+      payment.status = 'failed'
+      await payment.save()
+      await ActivityService.recordSafe(
+        {
+          userId: payment.userId,
+          eventType: 'payment.failed',
+          entityType: 'payment',
+          entityId: payment.id,
+          metadata: { bookingId: payment.bookingId, status: 'failed', holdPreserved: true },
+        },
+        trx
+      )
+    })
+    await payment.refresh()
     return this.toDto(payment)
   }
 

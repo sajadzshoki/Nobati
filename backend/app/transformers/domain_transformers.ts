@@ -3,6 +3,8 @@ import type Service from '#models/service'
 import type Employee from '#models/employee'
 import type Booking from '#models/booking'
 import type BusinessCategory from '#models/business_category'
+import availabilityConfig from '#config/availability'
+import bookingConfig from '#config/booking'
 
 export function toBusinessDto(b: Business, category?: BusinessCategory | null) {
   return {
@@ -26,6 +28,9 @@ export function toBusinessDto(b: Business, category?: BusinessCategory | null) {
     rating: { average: Number(b.ratingAverage), count: b.ratingCount },
     isVerified: b.isVerified,
     status: b.status,
+    cancelMinMinutesBeforeStart:
+      b.cancelMinMinutesBeforeStart ?? bookingConfig.cancelMinMinutesBeforeStart,
+    bookingHorizonDays: availabilityConfig.horizonDays,
     createdAt: b.createdAt.toISO()!,
     ...(category ? {/* category resolved separately by callers that need it */} : {}),
   }
@@ -71,7 +76,11 @@ export function toBookableEmployeeDto(e: Employee, serviceIds: string[]) {
 
 export function toBookingDto(
   b: Booking,
-  extra?: { businessName?: string | null; categoryName?: string | null }
+  extra?: {
+    businessName?: string | null
+    categoryName?: string | null
+    cancelMinMinutesBeforeStart?: number
+  }
 ) {
   return {
     id: b.id,
@@ -79,6 +88,9 @@ export function toBookingDto(
     businessId: b.businessId,
     ...(extra?.businessName ? { businessName: extra.businessName } : {}),
     ...(extra?.categoryName ? { categoryName: extra.categoryName } : {}),
+    ...(extra?.cancelMinMinutesBeforeStart !== undefined
+      ? { cancelMinMinutesBeforeStart: extra.cancelMinMinutesBeforeStart }
+      : {}),
     serviceId: b.serviceId,
     ...(b.employeeId ? { employeeId: b.employeeId } : {}),
     start: b.startAt.toISO()!,

@@ -37,6 +37,7 @@ export interface Booking {
   notes?: string
   cancelledBy?: BookingCancelledBy
   cancelReason?: string
+  cancelMinMinutesBeforeStart?: number | null
   createdAt: ISODateTime
   /**
    * وضعیت پرداخت آنلاین (فقط حالت api پر می‌کند؛ فیلد اضافه‌ای است که

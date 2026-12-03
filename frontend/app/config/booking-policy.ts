@@ -1,4 +1,5 @@
 import type { Booking, BookingStatus } from '~/types/booking'
+import { toFaDigits } from '~/utils/digits'
 
 /**
  * سیاست نوبت‌ها — عدد و قواعد، نه متن UI (فاز ۱۲).
@@ -34,9 +35,12 @@ export const BOOKING_CANCEL_REASONS: ReadonlyArray<{ value: string, label: strin
 ]
 
 /** «۲ ساعت» را خودمان حساب نمی‌کنیم؛ از دقیقه‌های سیاست درمی‌آید تا متن و قاعده یکی بمانند. */
-export function bookingPolicyWindowLabel(minutes: number = BOOKING_POLICY.cancelMinMinutesBeforeStart): string {
-  if (minutes < 60) return `${toFaDigits(minutes)} دقیقه`
-  const hours = Math.round(minutes / 60)
+export function bookingPolicyWindowLabel(
+  minutes: number | null | undefined = BOOKING_POLICY.cancelMinMinutesBeforeStart
+): string {
+  const resolved = minutes ?? BOOKING_POLICY.cancelMinMinutesBeforeStart
+  if (resolved < 60) return `${toFaDigits(resolved)} دقیقه`
+  const hours = Math.round(resolved / 60)
   return hours === 1 ? 'یک ساعت' : `${toFaDigits(hours)} ساعت`
 }
 
@@ -49,13 +53,18 @@ export function bookingPolicyWindowLabel(minutes: number = BOOKING_POLICY.cancel
 export type BookingCancelBlock = 'cancelled' | 'status' | 'window' | null
 
 export function bookingCancelBlock(
-  booking: Pick<Booking, 'status' | 'start'>,
-  now: number = Date.now()
+  booking: Pick<Booking, 'status' | 'start' | 'cancelMinMinutesBeforeStart'>,
+  now: number = Date.now(),
+  overrideMinMinutes?: number | null
 ): BookingCancelBlock {
   if (booking.status === 'cancelled') return 'cancelled'
   if (!BOOKING_POLICY.cancellableStatuses.includes(booking.status)) return 'status'
+  const minMinutes =
+    overrideMinMinutes ??
+    booking.cancelMinMinutesBeforeStart ??
+    BOOKING_POLICY.cancelMinMinutesBeforeStart
   const minutesUntilStart = (new Date(booking.start).getTime() - now) / 60_000
-  if (minutesUntilStart < BOOKING_POLICY.cancelMinMinutesBeforeStart) return 'window'
+  if (minutesUntilStart < minMinutes) return 'window'
   return null
 }
 
@@ -80,13 +89,16 @@ export function isLiveBooking(status: BookingStatus): boolean {
 }
 
 /** پیام فارسیِ همان دلیل — همان متنی که در شیت لغو و در خطای سرویس خوانده می‌شود. */
-export function bookingCancelBlockLabel(block: Exclude<BookingCancelBlock, null>): string {
+export function bookingCancelBlockLabel(
+  block: Exclude<BookingCancelBlock, null>,
+  cancelMinMinutesBeforeStart?: number | null
+): string {
   switch (block) {
     case 'cancelled':
       return 'این نوبت قبلاً لغو شده است.'
     case 'status':
       return 'این نوبت دیگر قابل لغو نیست.'
     case 'window':
-      return `لغو نوبت فقط تا ${bookingPolicyWindowLabel()} پیش از شروع آن ممکن است.`
+      return `لغو نوبت فقط تا ${bookingPolicyWindowLabel(cancelMinMinutesBeforeStart)} پیش از شروع آن ممکن است.`
   }
 }

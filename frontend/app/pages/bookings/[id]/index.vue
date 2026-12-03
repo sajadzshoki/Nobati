@@ -231,7 +231,7 @@ async function confirmCancel(reason?: string): Promise<void> {
         </WqButton>
         <p v-if="isBlocked" class="t-caption flex items-start gap-1.5 text-warning">
           <UIcon name="i-lucide-clock-alert" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          <span>{{ bookingCancelBlockLabel(cancelBlock(detail) ?? 'status') }}</span>
+          <span>{{ bookingCancelBlockLabel(cancelBlock(detail) ?? 'status', detail.cancelMinMinutesBeforeStart) }}</span>
         </p>
       </section>
     </template>

@@ -15,6 +15,7 @@ const NotificationsController = () => import('#controllers/notifications_control
 const ReviewsController = () => import('#controllers/reviews_controller')
 const SupportController = () => import('#controllers/support_controller')
 const AdminConfigController = () => import('#controllers/admin_config_controller')
+const AdminReportsController = () => import('#controllers/admin_reports_controller')
 
 /** Centralized System Admin API — strictly isolated behind `auth` + `systemAdmin`. */
 export function registerAdminRoutes() {
@@ -218,6 +219,15 @@ export function registerAdminRoutes() {
         })
         .prefix('/settings')
         .use(middleware.systemAdmin({ roles: ['super_admin'] }))
+
+      // Reports & CSV Export (U-52)
+      router
+        .group(() => {
+          router.get('/summary', [AdminReportsController, 'summary'])
+          router.get('/export', [AdminReportsController, 'export'])
+        })
+        .prefix('/reports')
+        .use(middleware.systemAdmin({ roles: ['finance_ops', 'ops_support', 'super_admin'] }))
     })
     .prefix('/admin')
     .use([middleware.auth(), middleware.systemAdmin()])

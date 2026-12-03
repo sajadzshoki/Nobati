@@ -31,6 +31,7 @@ const navItems = [
   { to: '/admin/support', label: 'تیکت‌های پشتیبانی', icon: 'i-lucide-life-buoy' },
   { to: '/admin/banners', label: 'بنرها و اعلان همگانی', icon: 'i-lucide-image' },
   { to: '/admin/settings', label: 'تنظیمات پلتفرم', icon: 'i-lucide-sliders-horizontal' },
+  { to: '/admin/reports', label: 'گزارش‌ها و خروجی CSV', icon: 'i-lucide-file-spreadsheet' },
   { to: '/admin/audit', label: 'گزارش ممیزی', icon: 'i-lucide-shield-check' }
 ]
 
@@ -51,7 +52,7 @@ watch(
   <div dir="rtl" class="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
     <!-- Top bar -->
     <header
-      class="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+      class="sticky top-0 z-30 flex min-h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 pt-safe backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
     >
       <div class="flex items-center gap-3">
         <button

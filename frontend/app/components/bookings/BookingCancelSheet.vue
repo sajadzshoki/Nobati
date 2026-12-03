@@ -14,7 +14,7 @@
 import type { BookingWithDetails } from '~/types/booking'
 import { BOOKING_CANCEL_REASONS, BOOKING_POLICY } from '~/config/booking-policy'
 
-defineProps<{
+const props = defineProps<{
   booking: BookingWithDetails | null
   pending?: boolean
   error?: string | null
@@ -32,7 +32,7 @@ const noteLimit = BOOKING_POLICY.notesMaxLength
 const finalReason = computed(() => note.value.trim() || reason.value || undefined)
 
 const policyNote = computed(() =>
-  `لغو نوبت تا ${bookingPolicyWindowLabel()} پیش از شروع آن ممکن است؛ بعد از آن با کسب‌وکار هماهنگ کنید.`
+  `لغو نوبت تا ${bookingPolicyWindowLabel(props.booking?.cancelMinMinutesBeforeStart)} پیش از شروع آن ممکن است؛ بعد از آن با کسب‌وکار هماهنگ کنید.`
 )
 
 function close(): void {

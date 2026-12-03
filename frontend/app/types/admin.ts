@@ -434,3 +434,17 @@ export interface AdminPlatformSettingItem {
   updatedByUserId: EntityId | null
   updatedAt: ISODateTime
 }
+
+export interface AdminReportsSummary {
+  usersCount: number
+  activeBusinessesCount: number
+  totalBookingsCount: number
+  confirmedBookingsCount: number
+  cancelledBookingsCount: number
+  verifiedRevenueToman: number
+  discountsRedeemedCount: number
+  activeCampaignsCount: number
+  openSupportTicketsCount: number
+  generatedAt: ISODateTime
+}
+

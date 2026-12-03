@@ -1189,4 +1189,65 @@ export class MockAdminService implements AdminService {
     this.settings.push(created)
     return created
   }
+
+  async getReportsSummary(): Promise<AdminReportsSummary> {
+    return {
+      usersCount: this.users.length,
+      activeBusinessesCount: this.businesses.filter((b) => b.status === 'active').length,
+      totalBookingsCount: this.bookings.length,
+      confirmedBookingsCount: this.bookings.filter((b) => b.status === 'confirmed').length,
+      cancelledBookingsCount: this.bookings.filter((b) => b.status === 'cancelled').length,
+      verifiedRevenueToman: this.payments
+        .filter((p) => p.status === 'paid')
+        .reduce((sum, p) => sum + p.amount, 0),
+      discountsRedeemedCount: this.discounts.reduce((sum, d) => sum + d.usedCount, 0),
+      activeCampaignsCount: this.campaigns.filter((c) => c.status === 'active').length,
+      openSupportTicketsCount: this.supportTickets.filter((t) => t.status === 'open').length,
+      generatedAt: new Date().toISOString()
+    }
+  }
+
+  async exportReportsCsv(dataset: 'bookings' | 'payments', limit = 1000): Promise<string> {
+    const safeCell = (raw: unknown) => {
+      const s = raw === null || raw === undefined ? '' : String(raw)
+      const neutralized = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s
+      return /[",\n\r]/.test(neutralized) ? `"${neutralized.replace(/"/g, '""')}"` : neutralized
+    }
+    if (dataset === 'payments') {
+      const rows = this.payments.slice(0, limit).map((p) => [
+        p.id,
+        p.bookingId,
+        p.userId,
+        p.amount,
+        p.amount * 10,
+        p.status,
+        p.refId ?? '',
+        p.createdAt
+      ])
+      return `\uFEFF${[
+        ['id', 'bookingId', 'userId', 'amountToman', 'amountRial', 'status', 'refId', 'createdAt'],
+        ...rows
+      ]
+        .map((r) => r.map(safeCell).join(','))
+        .join('\r\n')}`
+    }
+    const rows = this.bookings.slice(0, limit).map((b) => [
+      b.id,
+      b.businessId,
+      b.customerId,
+      b.serviceName,
+      b.price,
+      b.status,
+      b.paymentStatus ?? '',
+      b.start,
+      b.end,
+      b.createdAt
+    ])
+    return `\uFEFF${[
+      ['id', 'businessId', 'customerId', 'serviceName', 'priceToman', 'status', 'paymentStatus', 'startAt', 'endAt', 'createdAt'],
+      ...rows
+    ]
+      .map((r) => r.map(safeCell).join(','))
+      .join('\r\n')}`
+  }
 }

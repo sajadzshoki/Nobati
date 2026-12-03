@@ -169,7 +169,8 @@ export function useBookingFlow() {
     loadingDates.value = true
     availabilityError.value = null
     try {
-      const dates = upcomingDateKeys(AVAILABILITY_HORIZON_DAYS)
+      const horizonDays = business.value?.bookingHorizonDays ?? AVAILABILITY_HORIZON_DAYS
+      const dates = upcomingDateKeys(horizonDays)
       const entries = await services.availability.getDateAvailability(draft.value.businessId, dates, {
         serviceId: draft.value.serviceId,
         employeeId: draft.value.employeeId

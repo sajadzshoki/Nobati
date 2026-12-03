@@ -567,4 +567,15 @@ export class ApiAdminService implements AdminService {
       body: input
     })
   }
+
+  getReportsSummary(): Promise<AdminReportsSummary> {
+    return this.http.request<AdminReportsSummary>('/admin/reports/summary')
+  }
+
+  exportReportsCsv(dataset: 'bookings' | 'payments', limit = 1000): Promise<string> {
+    return this.http.request<string>('/admin/reports/export', {
+      query: { dataset, limit },
+      headers: { Accept: 'text/csv, text/plain' }
+    })
+  }
 }

@@ -367,4 +367,8 @@ export interface AdminService {
   deleteBanner: (id: EntityId) => Promise<{ deleted: true; id: EntityId }>
   listSettings: () => Promise<AdminPlatformSettingItem[]>
   upsertSetting: (input: { key: string; value: unknown; description?: string | null }) => Promise<AdminPlatformSettingItem>
+
+  // Wave 8 (M6): Reports & CSV Export
+  getReportsSummary: () => Promise<AdminReportsSummary>
+  exportReportsCsv: (dataset: 'bookings' | 'payments', limit?: number) => Promise<string>
 }

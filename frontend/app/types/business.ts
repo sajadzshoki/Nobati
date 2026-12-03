@@ -43,6 +43,7 @@ export interface Business {
   concurrentCapacity?: number
   paymentMode?: BusinessPaymentMode
   cancelMinMinutesBeforeStart?: number | null
+  bookingHorizonDays?: number
   createdAt: ISODateTime
 }
 

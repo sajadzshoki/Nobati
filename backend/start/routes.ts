@@ -31,6 +31,7 @@ const AdminConfigController = () => import('#controllers/admin_config_controller
 import { registerAdminRoutes } from '#start/routes/admin'
 
 router.get('/health', [HealthController, 'handle'])
+router.get('/ready', [HealthController, 'ready'])
 
 router
   .group(() => {
