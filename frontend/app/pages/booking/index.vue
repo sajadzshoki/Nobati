@@ -57,7 +57,7 @@ const {
 
 // Initialize
 if (!businessId.value) {
-  navigateTo('/')
+  await navigateTo('/')
 }
 else {
   await initDraft(businessId.value, serviceId.value)

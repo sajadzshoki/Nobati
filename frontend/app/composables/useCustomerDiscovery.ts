@@ -1,4 +1,5 @@
 import type { Business, BusinessCategory, BusinessWithDistance } from '~/types/business'
+import { readDeviceCoords } from '~/utils/device-coords'
 
 /**
  * composable اصلی صفحهٔ خانهٔ مشتری — تمام بخش‌های کشف را یک‌جا مدیریت می‌کند.
@@ -22,6 +23,7 @@ function useSectionState<T>(initial: T): SectionState<T> {
 
 export function useCustomerDiscovery() {
   const services = useServices()
+  const nuxtApp = tryUseNuxtApp()
 
   const categories = useSectionState<BusinessCategory[]>([])
   const featured = useSectionState<Business[]>([])
@@ -79,10 +81,12 @@ export function useCustomerDiscovery() {
     nearby.loading.value = true
     nearby.error.value = false
     try {
-      const { readDeviceCoords } = await import('~/utils/device-coords')
       const coords = await readDeviceCoords()
-      nearby.data.value = await services.businesses.listNearby(
-        coords ? { lat: coords.lat, lng: coords.lng } : {}
+      const query = coords ? { lat: coords.lat, lng: coords.lng } : {}
+      nearby.data.value = await (
+        nuxtApp
+          ? nuxtApp.runWithContext(() => services.businesses.listNearby(query))
+          : services.businesses.listNearby(query)
       )
     }
     catch {

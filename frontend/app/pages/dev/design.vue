@@ -118,12 +118,13 @@ const modes: UserMode[] = ['customer', 'business', 'employee']
 
 /* دادهٔ نمایشی از لایهٔ سرویس (نه دسترسی مستقیم به mock) */
 const services = useServices()
+const mockFlags = useMockFlags()
+
 const { data: business } = await useAsyncData('design-demo-business', () =>
   services.businesses.getById('biz_narenj')
 )
 
 /* ——— شبیه‌سازی mock ——— */
-const mockFlags = useMockFlags()
 const { data: probe, refresh: probeRefresh, pending: probePending, error: probeError, clear: probeClear } =
   await useAsyncData('design-mock-probe', () => services.businesses.list({ perPage: 3 }))
 

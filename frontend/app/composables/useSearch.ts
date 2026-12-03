@@ -1,5 +1,6 @@
 import type { Business, BusinessCategory } from '~/types/business'
 import type { EntityId } from '~/types/common'
+import { readDeviceCoords } from '~/utils/device-coords'
 
 /**
  * اجرای جستجو: خواندن از سرویس + فیلتر/مرتب‌سازی محلی روی همان صفحه.
@@ -10,6 +11,7 @@ import type { EntityId } from '~/types/common'
  */
 export function useSearch() {
   const services = useServices()
+  const nuxtApp = tryUseNuxtApp()
   const { debouncedQuery, categoryId, sort, filters } = useSearchState()
 
   const results = ref<Business[]>([])
@@ -62,10 +64,12 @@ export function useSearch() {
 
       // ۲. اگر «نزدیک من» فعال است، فاصله‌ها خوانده می‌شود
       if (filters.value.nearbyOnly) {
-        const { readDeviceCoords } = await import('~/utils/device-coords')
         const coords = await readDeviceCoords()
-        const nearbyList = await services.businesses.listNearby(
-          coords ? { lat: coords.lat, lng: coords.lng } : {}
+        const nearbyQuery = coords ? { lat: coords.lat, lng: coords.lng } : {}
+        const nearbyList = await (
+          nuxtApp
+            ? nuxtApp.runWithContext(() => services.businesses.listNearby(nearbyQuery))
+            : services.businesses.listNearby(nearbyQuery)
         )
         const distMap: Record<EntityId, number> = {}
         nearbyList.forEach(b => { distMap[b.id] = b.distanceKm })

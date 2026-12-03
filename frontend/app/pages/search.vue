@@ -36,9 +36,11 @@ const {
   executeSearch
 } = useSearch()
 
+const services = useServices()
+
 const { data: popularBusinesses } = await useAsyncData(
   'search:popular',
-  () => useServices().businesses.listPopular()
+  () => services.businesses.listPopular()
 )
 
 // Initialize

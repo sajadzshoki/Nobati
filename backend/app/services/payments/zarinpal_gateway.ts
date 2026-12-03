@@ -252,6 +252,18 @@ let realGateway: ZarinpalGateway | null = null
  * otherwise the real Zarinpal REST v4 client.
  */
 export function getPaymentGateway(): PaymentGateway {
+  const isProd = app.inProduction || env.get('NODE_ENV') === 'production'
+  if (isProd) {
+    if (env.get('ZARINPAL_DRIVER') === 'fake' || !env.get('ZARINPAL_MERCHANT_ID')) {
+      throw AppException.server('پیکربندی درگاه پرداخت در محیط تولید معتبر نیست.')
+    }
+    realGateway ??= new ZarinpalGateway(
+      env.get('ZARINPAL_MERCHANT_ID')!,
+      env.get('ZARINPAL_SANDBOX') ?? false
+    )
+    return realGateway
+  }
+
   if (app.inTest || env.get('ZARINPAL_DRIVER') === 'fake' || !env.get('ZARINPAL_MERCHANT_ID')) {
     fakeGateway ??= new FakeZarinpalGateway()
     return fakeGateway

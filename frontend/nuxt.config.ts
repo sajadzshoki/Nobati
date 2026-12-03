@@ -1,6 +1,24 @@
 // nobati — Nuxt configuration (Phase 0)
 // Mobile-first, Persian-first, RTL-first. Frontend-only for now; backend (AdonisJS)
 // will be attached later through the services abstraction layer (app/services).
+import { assertFrontendBuildConfig } from './app/utils/build-guard'
+
+const apiMode = process.env.NUXT_PUBLIC_API_MODE || 'mock'
+const apiBaseUrl = process.env.NUXT_PUBLIC_API_BASE_URL || ''
+const nuxtSubcommand = process.argv.find(arg =>
+  ['build', 'generate', 'dev', 'prepare', 'typecheck', 'preview'].includes(arg)
+)
+
+assertFrontendBuildConfig({
+  nodeEnv: process.env.NODE_ENV,
+  capacitorBuild: process.env.CAPACITOR_BUILD,
+  capacitorDevHttp: process.env.CAPACITOR_DEV_HTTP,
+  allowMockBuild: process.env.ALLOW_MOCK_BUILD,
+  nuxtSubcommand,
+  apiMode,
+  apiBaseUrl,
+})
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
 
@@ -9,6 +27,12 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   devtools: { enabled: true },
+
+  vite: {
+    server: {
+      allowedHosts: true,
+    },
+  },
 
   typescript: {
     strict: true,
@@ -90,8 +114,8 @@ export default defineNuxtConfig({
        * 'mock'  → in-browser mock repositories (development, no backend needed)
        * 'api'   → real AdonisJS backend
        */
-      apiMode: process.env.NUXT_PUBLIC_API_MODE || 'mock',
-      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || '',
+      apiMode,
+      apiBaseUrl,
       /** Development-only: deterministic OTP used by the mock auth service. */
       mockOtpCode: process.env.NUXT_PUBLIC_MOCK_OTP_CODE || '1234',
       /**

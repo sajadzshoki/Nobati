@@ -24,18 +24,18 @@ const {
 
 const { trackView } = useRecentlyViewed()
 
-// بارگذاری داده‌ها
-await load()
+// عنوان صفحه (قبل از await تا کانتکست Nuxt/Unhead حفظ شود)
+useHead({
+  title: computed(() => business.value?.name ?? 'کسب‌وکار')
+})
 
 // ثبت مشاهده
 onMounted(() => {
   if (businessId.value) trackView(businessId.value)
 })
 
-// عنوان صفحه
-useHead({
-  title: computed(() => business.value?.name ?? 'کسب‌وکار')
-})
+// بارگذاری داده‌ها
+await load()
 
 // انتقال به جریان رزرو
 function bookService(serviceId: string) {

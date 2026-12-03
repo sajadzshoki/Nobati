@@ -72,6 +72,15 @@ let sharedReal: MinioObjectStorage | null = null
  */
 export function getObjectStorage(): ObjectStorage {
   const driver = env.get('MINIO_DRIVER')
+  const isProd = app.inProduction || env.get('NODE_ENV') === 'production'
+  if (isProd) {
+    if (!driver || driver === 'fake') {
+      throw AppException.server('پیکربندی فضای ذخیره‌سازی در محیط تولید معتبر نیست.')
+    }
+    sharedReal ??= createMinioStorageFromEnv()
+    return sharedReal
+  }
+
   if (app.inTest || !driver || driver === 'fake') {
     sharedFake ??= new FakeObjectStorage()
     return sharedFake

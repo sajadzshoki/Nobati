@@ -1,3 +1,4 @@
+import { isNativePlatform } from '~/utils/capacitor'
 import type { AppUser, AuthSession } from '~/types/user'
 import { ServiceError } from '~/utils/errors'
 import type { ApiHttpClient } from '~/services/api/http-client'
@@ -37,25 +38,32 @@ export class ApiAuthService implements AuthService {
   }
 
   async verifyOtp(input: VerifyOtpInput): Promise<AuthSession> {
-    const session = await this.http.request<AuthSession>('/auth/verify-otp', {
+    const rawSession = await this.http.request<AuthSession>('/auth/verify-otp', {
       method: 'POST',
       body: input
     })
-    await this.tokenStore.setToken(session.accessToken)
+    const session: AuthSession = isNativePlatform()
+      ? rawSession
+      : { ...rawSession, accessToken: '' }
+
+    await this.tokenStore.setToken(isNativePlatform() ? session.accessToken : null)
     await this.tokenStore.setSession(session)
     return session
   }
 
   async getCurrentSession(): Promise<AuthSession | null> {
-    const token = await this.tokenStore.getToken()
-    if (!token) return null
+    const native = isNativePlatform()
+    const token = native ? await this.tokenStore.getToken() : null
+    const stored = await this.tokenStore.getSession()
+
+    if (native && !token) return null
+    if (!native && !stored) return null
 
     try {
       const response = await this.http.request<MeResponse>('/auth/me')
-      const stored = await this.tokenStore.getSession()
       const session: AuthSession = {
         user: response.user,
-        accessToken: token,
+        accessToken: token ?? '',
         issuedAt: stored?.issuedAt ?? response.issuedAt,
         expiresAt: stored?.expiresAt
           ?? response.expiresAt

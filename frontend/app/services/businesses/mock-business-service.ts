@@ -11,11 +11,12 @@ import { MOCK_BUSINESSES, MOCK_CATEGORIES, MOCK_DISTANCES, MOCK_SERVICES } from 
 import type { BusinessListQuery, BusinessService, NearbyQuery } from './business-service'
 
 export class MockBusinessService implements BusinessService {
+  private readonly flags = useMockFlags()
+
   async list(query: BusinessListQuery = {}): Promise<Paginated<Business>> {
-    const flags = useMockFlags()
     await delay()
-    if (flags.forceError.value) throw ServiceError.network()
-    if (flags.forceEmpty.value) {
+    if (this.flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceEmpty.value) {
       return { items: [], total: 0, page: query.page ?? 1, perPage: query.perPage ?? 10 }
     }
 
@@ -57,16 +58,14 @@ export class MockBusinessService implements BusinessService {
   }
 
   async listCategories(): Promise<BusinessCategory[]> {
-    const flags = useMockFlags()
     await delay(150)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     return MOCK_CATEGORIES
   }
 
   async listFeatured(): Promise<Business[]> {
-    const flags = useMockFlags()
     await delay(300)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     // کسب‌وکارهای تاییدشده با امتیاز بالا
     return MOCK_BUSINESSES
       .filter(b => b.status === 'active' && b.isVerified)
@@ -75,9 +74,8 @@ export class MockBusinessService implements BusinessService {
   }
 
   async listPopular(): Promise<Business[]> {
-    const flags = useMockFlags()
     await delay(250)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     // محبوب‌ترین‌ها بر اساس تعداد نظر × میانگین امتیاز
     return MOCK_BUSINESSES
       .filter(b => b.status === 'active')
@@ -86,9 +84,8 @@ export class MockBusinessService implements BusinessService {
   }
 
   async listNearby(_query?: NearbyQuery): Promise<BusinessWithDistance[]> {
-    const flags = useMockFlags()
     await delay(350)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     // Mock keeps sample distances when coords are absent (local demo only).
     return MOCK_BUSINESSES
       .filter(b => b.status === 'active' && MOCK_DISTANCES[b.id] !== undefined)

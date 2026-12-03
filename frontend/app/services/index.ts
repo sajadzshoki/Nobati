@@ -45,6 +45,7 @@ import { MockPaymentService } from './payments/mock-payment-service'
 import { ApiPaymentService } from './payments/api-payment-service'
 import { ApiHttpClient } from './api/http-client'
 import { ApiTokenStore } from './api/token-store'
+import { isNativePlatform } from '~/utils/capacitor'
 
 /**
  * کارخانهٔ سرویس‌ها — تنها نقطهٔ تصمیم «mock یا API واقعی».
@@ -86,12 +87,17 @@ export function createServices(): AppServices {
 
   if (config.public.apiMode === 'api') {
     const tokenStore = new ApiTokenStore()
+    const ssrCookieHeaders = import.meta.server ? useRequestHeaders(['cookie']) : undefined
     const http = new ApiHttpClient(
       import.meta.server
         ? (config.apiInternalBaseUrl || config.public.apiBaseUrl)
         : config.public.apiBaseUrl,
       () => tokenStore.getToken(),
-      () => tokenStore.clear()
+      () => tokenStore.clear(),
+      () => ({
+        'X-Client-Platform': isNativePlatform() ? 'native' : 'web',
+        ...(ssrCookieHeaders?.cookie ? { cookie: ssrCookieHeaders.cookie } : {}),
+      })
     )
 
     const auth = new ApiAuthService(http, tokenStore)
