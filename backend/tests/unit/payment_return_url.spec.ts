@@ -33,10 +33,10 @@ test.group('Payment client return URL', () => {
 
   test('native return HTML bridge embeds deep link without gateway params', ({ assert }) => {
     const svc = new PaymentService()
-    const deep = 'vaqtino://payments/return?rid=01HTMLXXXXXXXXXXXXXXXXXXX'
+    const deep = 'nobati://payments/return?rid=01HTMLXXXXXXXXXXXXXXXXXXX'
     const html = svc.buildNativeReturnHtml(deep)
-    assert.include(html, 'vaqtino://payments/return?rid=01HTMLXXXXXXXXXXXXXXXXXXX')
-    assert.include(html, 'بازگشت به وقتینو')
+    assert.include(html, 'nobati://payments/return?rid=01HTMLXXXXXXXXXXXXXXXXXXX')
+    assert.include(html, 'بازگشت به نوبتی')
     assert.include(html, 'location.replace')
     assert.notInclude(html.toLowerCase(), 'authority')
     assert.notInclude(html.toLowerCase(), 'status=')

@@ -13,8 +13,8 @@ import fs from 'node:fs'
 
 const SDK = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
 const ADB = path.join(SDK, 'platform-tools', 'adb.exe')
-const PKG = 'app.vaqtino.mobile'
-const DUMP = 'D:/dev/vaqtino/android-ui-run.xml'
+const PKG = 'app.nobati.mobile'
+const DUMP = 'D:/dev/nobati/android-ui-run.xml'
 const OTP = '1234'
 const PHONE = '09129998888'
 
@@ -108,7 +108,7 @@ if (home) tap(home.cx, home.cy)
 sleep(1500)
 nodes = parseNodes(dumpUi())
 console.log('home:', texts(nodes).slice(0, 15))
-const biz = nodes.find(n => /آرایشگاه نمونه وقتینو/.test(n.text + n.desc))
+const biz = nodes.find(n => /آرایشگاه نمونه نوبتی/.test(n.text + n.desc))
 if (!biz) {
   console.log('FAIL no biz')
   process.exit(1)
@@ -130,7 +130,7 @@ for (let i = 0; i < 12; i++) {
   console.log(`step${i}:`, texts(nodes).slice(0, 12))
   if (nodes.some(n => /تأیید و ثبت رزرو/.test(n.text))) break
   if (nodes.some(n => /انتخاب خدمت/.test(n.text))) {
-    const svc = nodes.find(n => n.clickable && n.cy > 450 && n.cy < 1900 && n.text && !/ادامه|بازگشت|انتخاب خدمت|وقتینو|Notifications/.test(n.text))
+    const svc = nodes.find(n => n.clickable && n.cy > 450 && n.cy < 1900 && n.text && !/ادامه|بازگشت|انتخاب خدمت|نوبتی|Notifications/.test(n.text))
     if (svc) {
       console.log('tap svc', svc.text)
       tap(svc.cx, svc.cy)

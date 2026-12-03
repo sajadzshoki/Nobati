@@ -53,7 +53,7 @@ async function submit() {
   <div class="flex flex-1 flex-col">
     <div class="flex flex-col items-center gap-3 pb-8 text-center">
       <AppLogo compact class="scale-125" />
-      <p class="t-h2 mt-4 text-foreground-strong">به وقتینو خوش آمدید</p>
+      <p class="t-h2 mt-4 text-foreground-strong">به نوبتی خوش آمدید</p>
       <p class="t-body-sm text-foreground-secondary max-w-72">
         با شمارهٔ موبایل وارد شوید یا حساب بسازید؛ رزرو نوبت چند دقیقه بیشتر طول نمی‌کشد.
       </p>
@@ -98,7 +98,7 @@ async function submit() {
     </div>
 
     <p class="t-caption mt-auto pt-8 text-center">
-      با ورود یا ثبت‌نام در وقتینو، <span class="font-medium text-foreground-secondary">قوانین استفاده</span> و
+      با ورود یا ثبت‌نام در نوبتی، <span class="font-medium text-foreground-secondary">قوانین استفاده</span> و
       <span class="font-medium text-foreground-secondary">حریم خصوصی</span> را می‌پذیرید.
     </p>
   </div>

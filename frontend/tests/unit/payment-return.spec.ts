@@ -9,7 +9,7 @@ import { ServiceError } from '../../app/utils/errors'
 describe('payment return URL helpers', () => {
   it('extracts opaque rid from web and deep-link URLs', () => {
     expect(extractPaymentReturnId('/payments/return?rid=pay_1')).toBe('pay_1')
-    expect(extractPaymentReturnId('vaqtino://payments/return?rid=pay_2')).toBe('pay_2')
+    expect(extractPaymentReturnId('nobati://payments/return?rid=pay_2')).toBe('pay_2')
     expect(extractPaymentReturnId('/payments/return?paymentId=legacy')).toBe('legacy')
   })
 
@@ -18,7 +18,7 @@ describe('payment return URL helpers', () => {
   })
 
   it('detects payment return URLs', () => {
-    expect(isPaymentReturnUrl('vaqtino://payments/return?rid=x')).toBe(true)
+    expect(isPaymentReturnUrl('nobati://payments/return?rid=x')).toBe(true)
     expect(isPaymentReturnUrl('https://app.example/payments/return?rid=x')).toBe(true)
     expect(isPaymentReturnUrl('https://app.example/bookings')).toBe(false)
   })

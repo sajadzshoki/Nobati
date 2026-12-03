@@ -42,7 +42,7 @@ function chooseTheme(value: ThemePreference): void {
     <!-- ── ظاهر ── -->
     <SettingsSection
       title="ظاهر"
-      description="همین‌جا انتخاب کنید وقتینو روشن باشد یا تیره"
+      description="همین‌جا انتخاب کنید نوبتی روشن باشد یا تیره"
     >
       <div class="flex flex-col gap-2 py-3" role="radiogroup" aria-label="حالت نمایش برنامه">
         <WqSelectCard
@@ -112,7 +112,7 @@ function chooseTheme(value: ThemePreference): void {
       />
     </SettingsSection>
 
-    <p class="t-caption mt-6 text-center">وقتینو — رزرو آنلاین نوبت</p>
+    <p class="t-caption mt-6 text-center">نوبتی — رزرو آنلاین نوبت</p>
 
     <WqConfirm
       v-model:open="confirmOpen"

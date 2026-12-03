@@ -42,7 +42,7 @@ async function onLogoutConfirmed() {
   <WqSheet
     v-model:open="open"
     title="حالت حساب"
-    description="با کدام قابلیت وارد وقتینو شوید؟"
+    description="با کدام قابلیت وارد نوبتی شوید؟"
   >
     <div class="flex flex-col gap-2 pb-2" role="radiogroup" aria-label="انتخاب حالت">
       <WqSelectCard

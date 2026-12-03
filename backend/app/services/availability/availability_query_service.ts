@@ -85,7 +85,7 @@ export default class AvailabilityQueryService {
       .whereNull('deleted_at')
       .first()
     if (!business) {
-      return this.empty('unavailable', 'چنین کسب‌وکاری در وقتینو ثبت نشده است.')
+      return this.empty('unavailable', 'چنین کسب‌وکاری در نوبتی ثبت نشده است.')
     }
 
     const timezone = business.timezone || availabilityConfig.defaultTimezone

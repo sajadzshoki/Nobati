@@ -14,8 +14,8 @@ function adb(...a) {
   }
 }
 adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
-adb('pull', '/sdcard/ui.xml', 'D:/dev/vaqtino/android-ui-run.xml')
-const xml = fs.readFileSync('D:/dev/vaqtino/android-ui-run.xml', 'utf8')
+adb('pull', '/sdcard/ui.xml', 'D:/dev/nobati/android-ui-run.xml')
+const xml = fs.readFileSync('D:/dev/nobati/android-ui-run.xml', 'utf8')
 const re = /<node\b([^>]*)\/?>/g
 let m
 while ((m = re.exec(xml))) {

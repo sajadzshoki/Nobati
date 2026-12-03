@@ -68,7 +68,7 @@ const rows = computed(() => {
     />
     <SettingsInfoRow
       icon="i-lucide-calendar-plus"
-      title="عضویت در وقتینو"
+      title="عضویت در نوبتی"
       :value="rows.since"
     />
     <SettingsInfoRow

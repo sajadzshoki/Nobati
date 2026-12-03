@@ -83,7 +83,7 @@ export default await Env.create(new URL('../', import.meta.url), {
    */
   FRONTEND_URL: Env.schema.string.optional(),
   /**
-   * Custom scheme / deep-link base for Capacitor (default `vaqtino://`).
+   * Custom scheme / deep-link base for Capacitor (default `nobati://`).
    * Native return: `{APP_DEEP_LINK_BASE}/payments/return?rid=…`
    */
   APP_DEEP_LINK_BASE: Env.schema.string.optional(),

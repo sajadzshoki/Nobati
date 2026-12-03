@@ -219,7 +219,7 @@ export default class OwnerService {
     return bookings.map((b) => {
       const customer = byId.get(b.customerId)
       const customerName =
-        [customer?.firstName, customer?.lastName].filter(Boolean).join(' ').trim() || 'کاربر وقتینو'
+        [customer?.firstName, customer?.lastName].filter(Boolean).join(' ').trim() || 'کاربر نوبتی'
       return {
         id: b.id,
         start: b.startAt.toISO()!,

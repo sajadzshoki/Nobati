@@ -24,12 +24,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep link: vaqtino://payments/return?rid=… (post-Zarinpal) -->
+            <!-- Deep link: nobati://payments/return?rid=… (post-Zarinpal) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="vaqtino" />
+                <data android:scheme="nobati" />
             </intent-filter>
 
         </activity>

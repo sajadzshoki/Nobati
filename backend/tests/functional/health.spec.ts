@@ -7,7 +7,7 @@ test.group('Health', () => {
     response.assertStatus(200)
     response.assertBodyContains({
       status: 'ok',
-      service: 'vaqtino-back',
+      service: 'nobati-back',
     })
 
     const body = response.body()

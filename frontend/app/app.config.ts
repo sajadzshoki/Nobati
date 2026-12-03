@@ -1,5 +1,5 @@
 /**
- * Waqtino — Nuxt UI theme binding.
+ * nobati — Nuxt UI theme binding.
  *
  * رنگ‌های معنایی Nuxt UI به پالت‌های تعریف‌شده در app/assets/css/tokens.css
  * متصل می‌شوند. تغییر رنگ برند = ویرایش بلوک --color-brand-* در tokens.css
@@ -18,7 +18,7 @@ export default defineAppConfig({
     },
 
     /* تنظیمات سبک سراسری کامپوننت‌ها — محتاطانه و token-based.
-       هدف: حس محصولی متعلق به وقتینو، نه دموی پیش‌فرض Nuxt UI. */
+       هدف: حس محصولی متعلق به نوبتی، نه دموی پیش‌فرض Nuxt UI. */
     button: {
       slots: {
         base: 'font-semibold'

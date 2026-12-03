@@ -30,6 +30,6 @@ const DEV_USERS_BY_ID = new Map<string, MockCustomerProfile>(
 /** نام کامل مشتری — با fallback خوانا، نه «undefined». */
 export function mockCustomerName(customerId: EntityId): string {
   const profile = MOCK_CUSTOMERS[customerId] ?? DEV_USERS_BY_ID.get(customerId)
-  if (!profile) return 'مشتری وقتینو'
+  if (!profile) return 'مشتری نوبتی'
   return `${profile.firstName} ${profile.lastName}`
 }

@@ -12,7 +12,7 @@ import AppException from '#exceptions/app_exception'
 export async function assertOwnedBusiness(userId: string, businessId: string): Promise<Business> {
   const business = await Business.query().where('id', businessId).whereNull('deleted_at').first()
   if (!business) {
-    throw AppException.notFound('چنین کسب‌وکاری در وقتینو ثبت نشده است.')
+    throw AppException.notFound('چنین کسب‌وکاری در نوبتی ثبت نشده است.')
   }
   if (business.ownerUserId !== userId) {
     throw AppException.forbidden(

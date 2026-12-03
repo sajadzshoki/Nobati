@@ -13,7 +13,7 @@
       <slot />
     </main>
     <footer class="py-4 text-center">
-      <p class="t-caption">وقتینو — رزرو آنلاین نوبت</p>
+      <p class="t-caption">نوبتی — رزرو آنلاین نوبت</p>
     </footer>
   </div>
 </template>

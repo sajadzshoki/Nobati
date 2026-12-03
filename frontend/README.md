@@ -1,7 +1,7 @@
-https://waqtino.netlify.app/
-# وقتینو — Waqtino
+https://nobati.netlify.app/
+# نوبتی — nobati
 
-فرانت‌اند اپلیکیشن رزرو نوبت **وقتینو** — موبایل‌محور، فارسی‌محور، RTL، با Nuxt 4 + TypeScript + Nuxt UI + Capacitor (Android/iOS). بک‌اند جدا: `vaqtino-back`.
+فرانت‌اند اپلیکیشن رزرو نوبت **نوبتی** — موبایل‌محور، فارسی‌محور، RTL، با Nuxt 4 + TypeScript + Nuxt UI + Capacitor (Android/iOS). بک‌اند جدا: `nobati-back`.
 
 ## شروع
 
@@ -44,9 +44,9 @@ npx cap open android
 npx cap open ios
 ```
 
-- `appId`: `app.vaqtino.mobile`
+- `appId`: `app.nobati.mobile`
 - `webDir`: `.output/public`
-- Deep link بازگشت پرداخت: `vaqtino://payments/return?rid=<opaquePaymentId>`
+- Deep link بازگشت پرداخت: `nobati://payments/return?rid=<opaquePaymentId>`
 - توکن در native داخل Keystore/Keychain (`capacitor-secure-storage-plugin`)؛ وب با کوکی. مهاجرت یک‌باره از Preferences پشتیبانی می‌شود.
 
 **وضعیت این محیط توسعه:** پروژهٔ `android/` و `ios/` ایجاد و sync شده‌اند. اجرای شبیه‌ساز/دستگاه و تست زندهٔ درگاه در این نوبت انجام نشد (بدون Android SDK در PATH و بدون macOS/Xcode و بدون credential زرین‌پال).
@@ -60,7 +60,7 @@ NUXT_PUBLIC_API_MODE=api
 NUXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3333
 # امولاتور اندروید: http://10.0.2.2:3333
 NUXT_PUBLIC_PAYMENT_RETURN_PATH=/payments/return
-NUXT_PUBLIC_APP_DEEP_LINK_SCHEME=vaqtino
+NUXT_PUBLIC_APP_DEEP_LINK_SCHEME=nobati
 ```
 
 بک‌اند:
@@ -68,7 +68,7 @@ NUXT_PUBLIC_APP_DEEP_LINK_SCHEME=vaqtino
 ```bash
 ZARINPAL_CALLBACK_URL=http://127.0.0.1:3333/payments/zarinpal/callback
 FRONTEND_URL=http://localhost:3000
-APP_DEEP_LINK_BASE=vaqtino://
+APP_DEEP_LINK_BASE=nobati://
 ```
 
 جزئیات: [`docs/API-CLIENT.md`](docs/API-CLIENT.md).

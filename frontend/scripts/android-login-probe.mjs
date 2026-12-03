@@ -7,8 +7,8 @@ import path from 'node:path'
 
 const SDK = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
 const ADB = path.join(SDK, 'platform-tools', 'adb.exe')
-const PKG = 'app.vaqtino.mobile'
-const DUMP = path.join('D:', 'dev', 'vaqtino', 'android-ui-run.xml')
+const PKG = 'app.nobati.mobile'
+const DUMP = path.join('D:', 'dev', 'nobati', 'android-ui-run.xml')
 const PHONE = '09127777777'
 const OTP = '1234'
 

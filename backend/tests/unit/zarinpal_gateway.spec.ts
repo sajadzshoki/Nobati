@@ -32,7 +32,7 @@ test.group('ZarinpalGateway', (group) => {
     const gateway = new ZarinpalGateway('merchant-123', true)
     const result = await gateway.requestPayment({
       amountRial: 1_000_000, // 100,000 toman × 10
-      description: 'Waqtino booking test',
+      description: 'nobati booking test',
       callbackUrl: 'http://127.0.0.1:3333/payments/zarinpal/callback',
     })
 

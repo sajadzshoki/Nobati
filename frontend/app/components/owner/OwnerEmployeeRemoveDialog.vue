@@ -44,7 +44,7 @@ const orphanNote = computed(() => {
 
 const accountNote = computed(() =>
   props.employee?.linkedAccount.state === 'linked'
-    ? ' حساب کاربری وقتینوی این نفر حذف نمی‌شود؛ فقط رابطهٔ او با این کسب‌وکار قطع می‌شود.'
+    ? ' حساب کاربری نوبتیی این نفر حذف نمی‌شود؛ فقط رابطهٔ او با این کسب‌وکار قطع می‌شود.'
     : ''
 )
 

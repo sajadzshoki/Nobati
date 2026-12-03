@@ -267,7 +267,7 @@ async function onAssignmentSave(): Promise<void> {
             aria-hidden="true"
           />
           <span v-if="employee.linkedAccount.state === 'linked'">
-            به یک حساب کاربری وقتینو متصل است؛ ورود به فضای کاری پرسنل در همان فاز
+            به یک حساب کاربری نوبتی متصل است؛ ورود به فضای کاری پرسنل در همان فاز
             ساخته می‌شود.
           </span>
           <span v-else>

@@ -1,9 +1,9 @@
 {
-  "name": "waqtino",
+  "name": "nobati",
   "version": "0.0.0-phase0",
   "private": true,
   "type": "module",
-  "description": "Waqtino (وقتینو) — Nuxt frontend for the reservation platform (mobile-first, Persian/RTL).",
+  "description": "nobati (نوبتی) — Nuxt frontend for the reservation platform (mobile-first, Persian/RTL).",
   "engines": {
     "node": ">=20.0.0"
   },

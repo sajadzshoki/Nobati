@@ -1,4 +1,4 @@
-// Waqtino — Nuxt configuration (Phase 0)
+// nobati — Nuxt configuration (Phase 0)
 // Mobile-first, Persian-first, RTL-first. Frontend-only for now; backend (AdonisJS)
 // will be attached later through the services abstraction layer (app/services).
 export default defineNuxtConfig({
@@ -31,8 +31,8 @@ export default defineNuxtConfig({
         lang: 'fa',
         dir: 'rtl'
       },
-      title: 'وقتینو',
-      titleTemplate: '%s | وقتینو',
+      title: 'نوبتی',
+      titleTemplate: '%s | نوبتی',
       meta: [
         { charset: 'utf-8' },
         // viewport-fit=cover + env(safe-area-inset-*) usage keep the app Capacitor-ready.
@@ -44,7 +44,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'وقتینو — پلتفرم کشف و رزرو آنلاین نوبت از کسب‌وکارها و خدمات.'
+            'نوبتی — پلتفرم کشف و رزرو آنلاین نوبت از کسب‌وکارها و خدمات.'
         },
         {
           name: 'theme-color',
@@ -100,7 +100,7 @@ export default defineNuxtConfig({
        */
       paymentReturnPath: process.env.NUXT_PUBLIC_PAYMENT_RETURN_PATH || '/payments/return',
       /** Custom URL scheme registered in Android/iOS for deep links (no `://`). */
-      appDeepLinkScheme: process.env.NUXT_PUBLIC_APP_DEEP_LINK_SCHEME || 'vaqtino',
+      appDeepLinkScheme: process.env.NUXT_PUBLIC_APP_DEEP_LINK_SCHEME || 'nobati',
     },
   },
 

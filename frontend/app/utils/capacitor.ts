@@ -56,7 +56,7 @@ export function extractPaymentReturnId(urlOrPath: string): string | null {
   try {
     const normalized = urlOrPath.includes('://')
       ? urlOrPath
-      : `https://waqtino.local${urlOrPath.startsWith('/') ? '' : '/'}${urlOrPath}`
+      : `https://nobati.local${urlOrPath.startsWith('/') ? '' : '/'}${urlOrPath}`
     const u = new URL(normalized)
     const rid = u.searchParams.get('rid') || u.searchParams.get('paymentId')
     return rid && rid.trim().length > 0 ? rid.trim() : null
@@ -67,12 +67,12 @@ export function extractPaymentReturnId(urlOrPath: string): string | null {
 }
 
 /**
- * آیا این URL مربوط به بازگشت پرداخت وقتینو است؟
- * پشتیبانی: /payments/return ، vaqtino://payments/return ، https host/payments/return
+ * آیا این URL مربوط به بازگشت پرداخت نوبتی است؟
+ * پشتیبانی: /payments/return ، nobati://payments/return ، https host/payments/return
  */
 export function isPaymentReturnUrl(url: string): boolean {
   try {
-    if (url.startsWith('vaqtino://')) {
+    if (url.startsWith('nobati://')) {
       return url.includes('payments/return')
     }
     const u = new URL(url)

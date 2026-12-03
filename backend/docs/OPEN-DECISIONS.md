@@ -23,7 +23,7 @@
 
 | موضوع | وضعیت |
 | --- | --- |
-| `ApiPaymentService` + `/payments/return` | پیاده در `vaqtino` |
+| `ApiPaymentService` + `/payments/return` | پیاده در `nobati` |
 | `Api*Service`های auth/کشف/رزرو/پروفایل/favorites/مالک | پیاده |
 | اعلان / نظر / چت | بدون endpoint بک‌اند |
 | deep link Capacitor | `FRONTEND_URL` / `APP_DEEP_LINK_BASE` |

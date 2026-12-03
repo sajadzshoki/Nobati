@@ -1,5 +1,5 @@
 /**
- * Android unfinished-scenario driver (AVD vaqtino_api34).
+ * Android unfinished-scenario driver (AVD nobati_api34).
  * Prefer real UI taps; mark each result with how it was executed.
  */
 import { execFileSync } from 'node:child_process'
@@ -11,9 +11,9 @@ const ADB = path.join(SDK, 'platform-tools', 'adb.exe')
 const HOST_API = 'http://127.0.0.1:3333'
 const OTP = process.env.FAKE_OTP_CODE || '1234'
 const PHONE = '09129998888'
-const PKG = 'app.vaqtino.mobile'
-const DUMP = path.join('D:', 'dev', 'vaqtino', 'android-ui-run.xml')
-const REPORT = path.join('D:', 'dev', 'vaqtino', 'android-run-report.json')
+const PKG = 'app.nobati.mobile'
+const DUMP = path.join('D:', 'dev', 'nobati', 'android-ui-run.xml')
+const REPORT = path.join('D:', 'dev', 'nobati', 'android-run-report.json')
 
 /** @type {{ name: string, ok: boolean, via: string, evidence: string }[]} */
 const results = []
@@ -243,7 +243,7 @@ function loginViaUi() {
   sleep(5000)
   const after = parseNodes(dumpUi())
   return !after.some(n => /دریافت کد تأیید|با شمارهٔ موبایل وارد شوید/.test(n.text))
-    && after.some(n => /خانه|جست|نوبت|وقتینو|پروفایل/.test(n.text + n.desc))
+    && after.some(n => /خانه|جست|نوبت|نوبتی|پروفایل/.test(n.text + n.desc))
 }
 
 function capSecHasToken() {
@@ -298,13 +298,13 @@ function bookFromUiToCheckout({ bizNameHint }) {
 
   // Featured business on home (avoid search tab — easier/stabler for AVD).
   let bizNode = findNode(nodes, n =>
-    /آرایشگاه نمونه وقتینو/.test(n.text + n.desc)
+    /آرایشگاه نمونه نوبتی/.test(n.text + n.desc)
   )
   if (!bizNode && bizNameHint) {
     bizNode = findNode(nodes, n => n.text && n.text.includes(bizNameHint.slice(0, 8)))
   }
   if (!bizNode) {
-    bizNode = findNode(nodes, n => /آرایشگاه نمونه|نمونه وقتینو/.test(n.text + n.desc) && n.cy > 300 && n.cy < 2000)
+    bizNode = findNode(nodes, n => /آرایشگاه نمونه|نمونه نوبتی/.test(n.text + n.desc) && n.cy > 300 && n.cy < 2000)
   }
   if (!bizNode) return { ok: false, reason: `no business card; ${visibleTexts(nodes)}` }
   tap(bizNode.cx, bizNode.cy)
@@ -334,7 +334,7 @@ function bookFromUiToCheckout({ bizNameHint }) {
         && n.cy < 1900
         && n.text
         && n.text.length > 2
-        && !/ادامه|بازگشت|انتخاب خدمت|وقتینو|Notifications/.test(n.text)
+        && !/ادامه|بازگشت|انتخاب خدمت|نوبتی|Notifications/.test(n.text)
       )
       if (svc) {
         tap(svc.cx, svc.cy)
@@ -419,7 +419,7 @@ function completeFakePayOk() {
   if (!tapByText(/پرداخت موفق/)) return false
   sleep(2000)
   // HTML bridge may auto-redirect; also try tap
-  tapByText(/بازگشت به وقتینو/)
+  tapByText(/بازگشت به نوبتی/)
   sleep(5000)
   return true
 }
@@ -427,7 +427,7 @@ function completeFakePayOk() {
 function completeFakePayCancel() {
   if (!tapByText(/انصراف از پرداخت/)) return false
   sleep(2000)
-  tapByText(/بازگشت به وقتینو/)
+  tapByText(/بازگشت به نوبتی/)
   sleep(4500)
   return true
 }
@@ -587,10 +587,10 @@ else {
     await fetch(`${HOST_API}/payments/zarinpal/callback?Authority=${encodeURIComponent(auth)}&Status=OK`, { redirect: 'manual' })
     const rid = pay.data.id
     restartApp()
-    openDeepLink(`vaqtino://payments/return?rid=${rid}`)
+    openDeepLink(`nobati://payments/return?rid=${rid}`)
     sleep(3000)
     const first = waitForText(/تأیید|موفق|نوبت|رسید/, 8)
-    openDeepLink(`vaqtino://payments/return?rid=${rid}`)
+    openDeepLink(`nobati://payments/return?rid=${rid}`)
     sleep(3000)
     const verified = await api(`/payments/${rid}/verify`, { method: 'POST', token })
     const idem = ['paid', 'needs_refund'].includes(verified.data.status)
@@ -632,7 +632,7 @@ else {
     restartApp()
     // Block emulator egress to host API
     setNetwork(false)
-    openDeepLink(`vaqtino://payments/return?rid=${rid}`)
+    openDeepLink(`nobati://payments/return?rid=${rid}`)
     sleep(5000)
     const errUi = waitForText(/بررسی نتیجه|ممکن نشد|خطا|تلاش|اتصال|شبکه|دوباره/, 10, 1000)
     const showedErr = !!errUi.hit
@@ -694,7 +694,7 @@ else {
     sleep(2500)
   }
   else {
-    openDeepLink('vaqtino://payments/return?rid=need-auth-probe')
+    openDeepLink('nobati://payments/return?rid=need-auth-probe')
     sleep(3500)
   }
   const guard = parseNodes(dumpUi())
@@ -711,11 +711,11 @@ else {
 
 // ——— 5) Debug-only cleartext evidence (static check) ———
 {
-  const mainManifest = fs.readFileSync('D:/dev/vaqtino/android/app/src/main/AndroidManifest.xml', 'utf8')
-  const debugManifest = fs.readFileSync('D:/dev/vaqtino/android/app/src/debug/AndroidManifest.xml', 'utf8')
-  const mainNsc = fs.readFileSync('D:/dev/vaqtino/android/app/src/main/res/xml/network_security_config.xml', 'utf8')
-  const debugNsc = fs.readFileSync('D:/dev/vaqtino/android/app/src/debug/res/xml/network_security_config.xml', 'utf8')
-  const capCfg = fs.readFileSync('D:/dev/vaqtino/capacitor.config.ts', 'utf8')
+  const mainManifest = fs.readFileSync('D:/dev/nobati/android/app/src/main/AndroidManifest.xml', 'utf8')
+  const debugManifest = fs.readFileSync('D:/dev/nobati/android/app/src/debug/AndroidManifest.xml', 'utf8')
+  const mainNsc = fs.readFileSync('D:/dev/nobati/android/app/src/main/res/xml/network_security_config.xml', 'utf8')
+  const debugNsc = fs.readFileSync('D:/dev/nobati/android/app/src/debug/res/xml/network_security_config.xml', 'utf8')
+  const capCfg = fs.readFileSync('D:/dev/nobati/capacitor.config.ts', 'utf8')
   const mainSecure = /usesCleartextTraffic="false"/.test(mainManifest)
     && /cleartextTrafficPermitted="false"/.test(mainNsc)
     && !/10\.0\.2\.2/.test(mainNsc)

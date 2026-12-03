@@ -81,7 +81,7 @@ export function devUserForPhone(phone: string): AppUser {
     id: `usr_dev_${phone}`,
     phone,
     firstName: 'کاربر',
-    lastName: 'وقتینو',
+    lastName: 'نوبتی',
     avatarUrl: null,
     capabilities: [{ kind: 'customer' }],
     createdAt: new Date().toISOString()

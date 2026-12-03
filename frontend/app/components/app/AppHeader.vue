@@ -16,7 +16,7 @@ const switcherOpen = useState<boolean>('ui:mode-switcher', () => false)
       <NuxtLink
         :to="homeTo"
         class="rounded-lg"
-        :aria-label="`وقتینو — بازگشت به ${currentModeMeta.label}`"
+        :aria-label="`نوبتی — بازگشت به ${currentModeMeta.label}`"
       >
         <AppLogo />
       </NuxtLink>

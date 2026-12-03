@@ -174,7 +174,7 @@ async function resetLocalData(): Promise<void> {
 <template>
   <div class="pb-8">
     <AppPageHeader
-      title="سیستم طراحی وقتینو"
+      title="سیستم طراحی نوبتی"
       subtitle="مرجع زندهٔ توکن‌ها و کامپوننت‌ها — فقط محیط توسعه، خارج از ناوبری محصول"
     >
       <template #actions>
@@ -221,7 +221,7 @@ async function resetLocalData(): Promise<void> {
 
         <div class="rounded-xl border border-line bg-surface p-4">
           <p v-for="t in textSamples" :key="t.label" :class="['t-body-sm', t.class]">
-            {{ t.label }} — نمونهٔ متن فارسی <span dir="ltr">Waqtino 2026</span>
+            {{ t.label }} — نمونهٔ متن فارسی <span dir="ltr">nobati 2026</span>
           </p>
         </div>
 

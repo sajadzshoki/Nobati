@@ -54,7 +54,7 @@ export default class PaymentService {
     const gateway = getPaymentGateway()
     const requested = await gateway.requestPayment({
       amountRial,
-      description: `Waqtino booking ${booking.id}`,
+      description: `nobati booking ${booking.id}`,
       callbackUrl,
       metadata: { bookingId: booking.id },
     })
@@ -107,9 +107,9 @@ export default class PaymentService {
     const meta = (payment.metadata ?? {}) as { returnClient?: string }
     const rid = encodeURIComponent(payment.id)
     if (meta.returnClient === 'native') {
-      const deep = env.get('APP_DEEP_LINK_BASE') || 'vaqtino://'
+      const deep = env.get('APP_DEEP_LINK_BASE') || 'nobati://'
       const base = deep.replace(/\/?$/, '')
-      // vaqtino://payments/return?rid=…
+      // nobati://payments/return?rid=…
       return `${base}/payments/return?rid=${rid}`
     }
     const frontend = env.get('FRONTEND_URL')
@@ -121,7 +121,7 @@ export default class PaymentService {
 
   /**
    * HTML bridge for Custom Tabs / external browsers that cannot follow a raw
-   * 302 to a custom scheme (`vaqtino://`). User tap + JS location.replace both
+   * 302 to a custom scheme (`nobati://`). User tap + JS location.replace both
    * hand off to the installed app.
    */
   buildNativeReturnHtml(deepLink: string): string {
@@ -138,7 +138,7 @@ export default class PaymentService {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>بازگشت به وقتینو</title>
+  <title>بازگشت به نوبتی</title>
   <style>
     body { font-family: sans-serif; max-width: 28rem; margin: 2rem auto; padding: 0 1rem; text-align: center; }
     a.btn { display: inline-block; margin-top: 1.25rem; padding: 0.9rem 1.4rem; border-radius: 0.75rem;
@@ -147,8 +147,8 @@ export default class PaymentService {
 </head>
 <body>
   <h1>پرداخت ثبت شد</h1>
-  <p>در حال بازگشت به اپلیکیشن وقتینو…</p>
-  <p><a class="btn" id="open" href="${safeHref}">بازگشت به وقتینو</a></p>
+  <p>در حال بازگشت به اپلیکیشن نوبتی…</p>
+  <p><a class="btn" id="open" href="${safeHref}">بازگشت به نوبتی</a></p>
   <script>
     (function () {
       var target = '${safeJs}';

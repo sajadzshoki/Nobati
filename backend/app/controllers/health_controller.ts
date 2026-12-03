@@ -8,7 +8,7 @@ export default class HealthController {
   async handle({ response }: HttpContext) {
     return response.ok({
       status: 'ok',
-      service: 'vaqtino-back',
+      service: 'nobati-back',
       timestamp: new Date().toISOString(),
     })
   }

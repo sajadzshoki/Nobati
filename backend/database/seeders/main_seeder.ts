@@ -56,7 +56,7 @@ export default class MainSeeder extends BaseSeeder {
       business = await Business.create({
         id: newId(),
         slug: 'demo-barber',
-        name: 'آرایشگاه نمونه وقتینو',
+        name: 'آرایشگاه نمونه نوبتی',
         categoryId: category.id,
         description: 'کسب‌وکار نمونه برای توسعه',
         phone: ownerPhone,

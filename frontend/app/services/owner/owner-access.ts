@@ -26,7 +26,7 @@ export async function resolveOwnedBusiness(auth: AuthService, businessId: Entity
   const userId = await requireOwnerUserId(auth)
   const business = MOCK_BUSINESSES.find(b => b.id === businessId)
   if (!business) {
-    throw ServiceError.notFound('چنین کسب‌وکاری در وقتینو ثبت نشده است.')
+    throw ServiceError.notFound('چنین کسب‌وکاری در نوبتی ثبت نشده است.')
   }
   if (business.ownerUserId !== userId) {
     throw ServiceError.forbidden('شما مدیر این کسب‌وکار نیستید؛ فقط کسب‌وکارهای خودتان قابل مدیریت‌اند.')

@@ -1,4 +1,4 @@
-# Waqtino Backend & Data Specification
+# nobati Backend & Data Specification
 
 > **Status:** derived from the finished frontend (`main` @ Phase 12, commit `2d2587b`).
 > **Authority:** for anything that contradicts `app/types/**` or `app/services/**/*-service.ts`, the **code is right** and this document must be corrected.
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Waqtino (وقتینو) is a **Persian-first, mobile-first reservation platform**: customers discover local businesses, pick a service and optionally a specific staff member, then reserve a time slot that the business derives from a **recurring weekly working-hours schedule**.
+nobati (نوبتی) is a **Persian-first, mobile-first reservation platform**: customers discover local businesses, pick a service and optionally a specific staff member, then reserve a time slot that the business derives from a **recurring weekly working-hours schedule**.
 
 The frontend is complete for 12 phases and contains **no data layer of its own**: every read/write goes through a service contract (`app/services/**`), implemented today by in-browser mocks backed by cookies. That makes the frontend a *behavioural specification* of the backend: each contract method is an operation the API must supply, and each mock rule is a validation the API must re-enforce.
 
@@ -148,7 +148,7 @@ interface AuthSession { user: AppUser; accessToken: string; issuedAt: ISODateTim
 
 Notes that are contractual, not incidental:
 
-- `Employee.userId` is **optional**: an employee record may exist with no Waqtino account, and one account may be staff at several businesses. `EmployeeAccountLink.accountActive` says whether the linked account can actually log in. **The exact linking flow is `BACKEND DECISION REQUIRED`** (§41-4).
+- `Employee.userId` is **optional**: an employee record may exist with no nobati account, and one account may be staff at several businesses. `EmployeeAccountLink.accountActive` says whether the linked account can actually log in. **The exact linking flow is `BACKEND DECISION REQUIRED`** (§41-4).
 - A user with no `customer` capability is not modelled: `UserMode` always includes customer when authenticated. The frontend derives modes purely from `capabilities` (`useUserMode.availableModes`).
 - `phone` is never editable in the UI (`profile/edit.vue` shows it read-only). Change-of-phone flow: `BACKEND DECISION REQUIRED`.
 - `firstName`/`lastName` are validated by `validateNamePart`: non-empty, no digits, only letters/spaces/ZWNJ, 2–24 grapheme-clusters. `AppUser.displayName` is never stored; `formatFullName()` derives it.
@@ -302,7 +302,7 @@ interface ManagedEmployee extends Employee {
 }
 ```
 
-**Answer to "is an Employee a User?"** — In this architecture `Employee` is an **independent entity** scoped to a business, with an *optional* `userId` link. It is *not* `User + profile`: `firstName/lastName/title/avatarUrl` live on the employee row so a business can register staff who have no Waqtino account. `BookableEmployee` exists precisely so customer reads never carry `phone` or `userId`.
+**Answer to "is an Employee a User?"** — In this architecture `Employee` is an **independent entity** scoped to a business, with an *optional* `userId` link. It is *not* `User + profile`: `firstName/lastName/title/avatarUrl` live on the employee row so a business can register staff who have no nobati account. `BookableEmployee` exists precisely so customer reads never carry `phone` or `userId`.
 
 Consequences the backend must honour:
 

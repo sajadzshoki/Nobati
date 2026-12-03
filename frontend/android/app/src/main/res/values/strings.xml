@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">وقتینو</string>
-    <string name="title_activity_main">وقتینو</string>
-    <string name="package_name">app.vaqtino.mobile</string>
-    <string name="custom_url_scheme">app.vaqtino.mobile</string>
+    <string name="app_name">نوبتی</string>
+    <string name="title_activity_main">نوبتی</string>
+    <string name="package_name">app.nobati.mobile</string>
+    <string name="custom_url_scheme">app.nobati.mobile</string>
 </resources>

@@ -115,7 +115,7 @@ export default class EmployeeManagementService {
     }
     const account = await User.findBy('phone', normalized)
     if (!account) {
-      throw AppException.notFound('کاربری با این شماره در وقتینو ثبت‌نام نکرده است.')
+      throw AppException.notFound('کاربری با این شماره در نوبتی ثبت‌نام نکرده است.')
     }
     employee.userId = account.id
     await employee.save()

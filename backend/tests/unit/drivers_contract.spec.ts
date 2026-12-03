@@ -41,10 +41,10 @@ test.group('KavenegarSmsProvider (mocked network)', (group) => {
       } as Response
     }) as typeof fetch
 
-    const provider = new KavenegarSmsProvider('key-test', '1000', 'vaqtino-otp')
+    const provider = new KavenegarSmsProvider('key-test', '1000', 'nobati-otp')
     await provider.sendOtp('09121234567', '1234')
     assert.include(calledUrl, 'verify/lookup.json')
-    assert.include(calledUrl, 'template=vaqtino-otp')
+    assert.include(calledUrl, 'template=nobati-otp')
     assert.include(calledUrl, 'receptor=09121234567')
   })
 
@@ -120,8 +120,8 @@ test.group('object storage keyFromPublicUrl', () => {
       useSSL: false,
       accessKey: 'a',
       secretKey: 'b',
-      bucket: 'vaqtino',
-      publicUrl: 'http://cdn.example/vaqtino',
+      bucket: 'nobati',
+      publicUrl: 'http://cdn.example/nobati',
     })
     const url = storage.publicUrl('avatars/u1/x.png')
     assert.equal(storage.keyFromPublicUrl(url), 'avatars/u1/x.png')

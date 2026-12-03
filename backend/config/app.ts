@@ -4,7 +4,7 @@ import { Secret } from '@adonisjs/core/helpers'
 import { defineConfig } from '@adonisjs/core/http'
 
 /**
- * Default business / display timezone for Waqtino.
+ * Default business / display timezone for nobati.
  * Wall-clock schedules are interpreted in this zone unless a business
  * overrides it in a later phase (`Business.timezone`).
  */

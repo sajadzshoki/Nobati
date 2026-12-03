@@ -1,10 +1,10 @@
 {
-  "name": "vaqtino-back",
+  "name": "nobati-back",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
-  "description": "Waqtino reservation API — AdonisJS 6 + Lucid + PostgreSQL",
+  "description": "nobati reservation API — AdonisJS 6 + Lucid + PostgreSQL",
   "scripts": {
     "start": "node bin/server.js",
     "build": "node ace build",

@@ -156,7 +156,7 @@ test.describe('UI api-mode flows', () => {
     await loginUi(page, CUSTOMER)
 
     await page.goto('/')
-    await expect(page.locator('body')).toContainText(/وقتینو|پیشنهاد|محبوب|نزدیک|دسته|جست/)
+    await expect(page.locator('body')).toContainText(/نوبتی|پیشنهاد|محبوب|نزدیک|دسته|جست/)
 
     await page.goto('/search')
     await expect(page.locator('body')).toBeVisible()

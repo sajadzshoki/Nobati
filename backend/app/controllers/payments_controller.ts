@@ -31,7 +31,7 @@ export default class PaymentsController {
    * Final outcome is always from server-side gateway verify.
    * Then redirect the user with an opaque `rid` only — never Status/Authority.
    *
-   * Custom-scheme returns (`vaqtino://…`) are wrapped in a tiny HTML bridge so
+   * Custom-scheme returns (`nobati://…`) are wrapped in a tiny HTML bridge so
    * Chrome Custom Tabs can hand off to the app (raw 302 to a non-http scheme
    * is often ignored by Custom Tabs).
    */
