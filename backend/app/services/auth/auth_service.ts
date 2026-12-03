@@ -5,6 +5,7 @@ import AppException from '#exceptions/app_exception'
 import { normalizeIranianMobile } from '#utils/phone'
 import { generateNumericOtp, hashOtpCode, safeEqualHex } from '#utils/otp'
 import { getSmsProvider } from '#services/sms/sms_factory'
+import { verifyOtpLimiter } from '#utils/rate_limiter'
 import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
@@ -46,7 +47,13 @@ export default class AuthService {
       ip,
     })
 
-    await getSmsProvider().sendOtp(phone, code)
+    try {
+      await getSmsProvider().sendOtp(phone, code)
+    } catch (error) {
+      // Do not consume user's OTP request quota when SMS delivery fails.
+      await challenge.delete().catch(() => {})
+      throw error
+    }
 
     return {
       requestId: challenge.requestId,
@@ -54,13 +61,31 @@ export default class AuthService {
     }
   }
 
-  async verifyOtp(rawPhone: string, code: string, requestId: string) {
+  async verifyOtp(rawPhone: string, code: string, requestId: string, ip: string | null = null) {
     const phone = normalizeIranianMobile(rawPhone)
     if (!phone) {
       throw AppException.validation('شماره موبایل معتبر وارد کنید.', 'phone')
     }
     if (!code || !requestId) {
       throw AppException.validation('کد تأیید را وارد کنید.', 'code')
+    }
+
+    if (!(this.allowDevFakeOtp() && env.get('FAKE_OTP_CODE'))) {
+      const windowMs = authPolicy.requestWindowMinutes * 60_000
+      verifyOtpLimiter.hit(
+        `verify:phone:${phone}`,
+        15,
+        windowMs,
+        'تعداد تلاش‌های بررسی کد بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.'
+      )
+      if (ip) {
+        verifyOtpLimiter.hit(
+          `verify:ip:${ip}`,
+          30,
+          windowMs,
+          'تعداد تلاش‌ها از این شبکه بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.'
+        )
+      }
     }
 
     const verifyResult = await db.transaction(async (trx) => {
@@ -146,6 +171,8 @@ export default class AuthService {
 
   async capabilitiesFor(userId: string): Promise<Capability[]> {
     const caps: Capability[] = [{ kind: 'customer' }]
+    const ownerBusinessIds = new Set<string>()
+    const employeePairs = new Map<string, { businessId: string; employeeId: string }>()
 
     const owned = await db
       .from('businesses')
@@ -153,16 +180,56 @@ export default class AuthService {
       .whereNull('deleted_at')
       .select('id')
     for (const row of owned) {
-      caps.push({ kind: 'owner', businessId: row.id })
+      ownerBusinessIds.add(row.id)
     }
 
     const employed = await db
       .from('employees')
-      .where('user_id', userId)
-      .whereNull('deleted_at')
-      .select('id', 'business_id')
+      .join('businesses', 'businesses.id', 'employees.business_id')
+      .where('employees.user_id', userId)
+      .whereNull('employees.deleted_at')
+      .whereNull('businesses.deleted_at')
+      .select('employees.id as employeeId', 'employees.business_id as businessId')
     for (const row of employed) {
-      caps.push({ kind: 'employee', businessId: row.business_id, employeeId: row.id })
+      employeePairs.set(row.employeeId, {
+        businessId: row.businessId,
+        employeeId: row.employeeId,
+      })
+    }
+
+    const members = await db
+      .from('business_members')
+      .join('businesses', 'businesses.id', 'business_members.business_id')
+      .where('business_members.user_id', userId)
+      .whereNull('businesses.deleted_at')
+      .select(
+        'business_members.role',
+        'business_members.business_id as businessId',
+        'business_members.employee_id as employeeId'
+      )
+    for (const row of members) {
+      if (row.role === 'owner') {
+        ownerBusinessIds.add(row.businessId)
+      } else if (row.role === 'employee' && row.employeeId && !employeePairs.has(row.employeeId)) {
+        const activeEmployee = await db
+          .from('employees')
+          .where('id', row.employeeId)
+          .whereNull('deleted_at')
+          .first()
+        if (activeEmployee) {
+          employeePairs.set(row.employeeId, {
+            businessId: row.businessId,
+            employeeId: row.employeeId,
+          })
+        }
+      }
+    }
+
+    for (const businessId of ownerBusinessIds) {
+      caps.push({ kind: 'owner', businessId })
+    }
+    for (const pair of employeePairs.values()) {
+      caps.push({ kind: 'employee', businessId: pair.businessId, employeeId: pair.employeeId })
     }
 
     return caps

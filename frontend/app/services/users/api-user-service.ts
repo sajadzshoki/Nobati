@@ -56,4 +56,10 @@ export class ApiUserService implements UserService {
     await this.auth.replaceSessionUser(response.user)
     return { user: response.user, avatarPersisted }
   }
+
+  async deleteAccount(): Promise<{ deleted: true }> {
+    const result = await this.http.request<{ deleted: true }>('/users/me', { method: 'DELETE' })
+    await this.auth.clearLocalSession()
+    return result
+  }
 }

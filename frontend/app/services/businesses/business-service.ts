@@ -9,9 +9,13 @@ import type { BookingEmployeeSnapshot, BookingServiceSnapshot } from '~/types/bo
  * فاز ۲: خواندن فهرست/جستجو/دسته‌ها + خدمات و کارمندان — کشف و جزئیات در فازهای بعد.
  * فاز ۳: متدهای کشف (پیشنهاد، محبوب، نزدیک).
  */
+import type { SearchSort } from '~/types/search'
+
 export interface BusinessListQuery {
   search?: string
   categoryId?: EntityId
+  minRating?: number
+  sort?: SearchSort
   page?: number
   perPage?: number
 }

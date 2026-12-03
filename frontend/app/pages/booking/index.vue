@@ -52,6 +52,7 @@ const {
   loadDateAvailability,
   loadTimeSlots,
   validateStep,
+  applySuggestedPrice,
   setWarnings
 } = useBookingFlow()
 
@@ -153,10 +154,11 @@ async function submitBooking() {
 
     if (!result.success) {
       if (result.error.code === 'PRICE_CHANGED' && result.error.suggestedPrice !== undefined) {
+        applySuggestedPrice(currentService.value.id, result.error.suggestedPrice)
         toast.warning(result.error.message)
         setWarnings([{
           code: 'PRICE_CHANGED',
-          message: result.error.message,
+          message: `قیمت خدمت به ${formatToman(result.error.suggestedPrice)} به‌روزرسانی شد؛ در صورت تأیید دوباره ثبت کنید.`,
           type: 'price_change'
         }])
         return

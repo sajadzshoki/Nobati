@@ -71,17 +71,13 @@ const displayName = computed(() =>
       </div>
 
       <!-- دکمهٔ اعلان -->
-      <button
-        type="button"
+      <NuxtLink
+        to="/notifications"
         class="pressable relative flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-foreground-secondary"
         aria-label="اعلان‌ها"
       >
         <UIcon name="i-lucide-bell" class="size-5" />
-        <span
-          class="absolute end-1 top-1 size-2 rounded-full bg-accent"
-          aria-hidden="true"
-        />
-      </button>
+      </NuxtLink>
     </div>
   </div>
 </template>

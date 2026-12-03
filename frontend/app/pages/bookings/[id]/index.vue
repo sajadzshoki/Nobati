@@ -14,9 +14,13 @@
  * صفحه از *یک* نمونهٔ `useCustomerBookings` می‌خواند (دو نمونه = دو state جدا؛
  * تازه‌سازیِ بعد از لغو، فقط یکی از دو نسخه را به‌روز می‌کرد).
  */
+import { openExternalUrl, paymentReturnClient } from '~/utils/capacitor'
+
 definePageMeta({ access: 'auth', tabbar: false })
 
 const route = useRoute()
+const toast = useAppToast()
+const services = useServices()
 const bookingId = computed(() => String(route.params.id ?? ''))
 
 const {
@@ -33,12 +37,42 @@ const {
 } = useCustomerBookings()
 
 const cancelOpen = ref(false)
+const retryingPayment = ref(false)
+const pendingPaymentCookie = useCookie<string | null>('wq_pending_payment', {
+  default: () => null,
+  sameSite: 'lax',
+  maxAge: 60 * 60
+})
 
 useHead(() => ({ title: detail.value ? `نوبت ${detail.value.businessName}` : 'جزئیات نوبت' }))
 
 const isLive = computed(() => (detail.value ? isLiveBooking(detail.value.status) : false))
+const isAwaitingPayment = computed(
+  () => detail.value?.status === 'pending' && detail.value?.paymentStatus === 'pending'
+)
 const isBlocked = computed(() => (detail.value ? cancelBlock(detail.value) !== null : true))
-const canReschedule = computed(() => (detail.value ? rescheduleBlock(detail.value) === null : false))
+const canReschedule = computed(() =>
+  detail.value && !isAwaitingPayment.value ? rescheduleBlock(detail.value) === null : false
+)
+
+async function retryPayment(): Promise<void> {
+  if (!detail.value) return
+  retryingPayment.value = true
+  try {
+    const idempotencyKey = `retry_${detail.value.id}_${Date.now()}`
+    const payment = await services.payments.initiate(detail.value.id, idempotencyKey, {
+      returnClient: paymentReturnClient()
+    })
+    pendingPaymentCookie.value = payment.id
+    await openExternalUrl(payment.paymentUrl)
+  }
+  catch (err) {
+    toast.error(toServiceError(err).message || 'شروع پرداخت آنلاین ممکن نشد.')
+  }
+  finally {
+    retryingPayment.value = false
+  }
+}
 
 const cancelReasonLabel = computed(() => {
   const raw = detail.value?.cancelReason
@@ -159,6 +193,23 @@ async function confirmCancel(reason?: string): Promise<void> {
 
       <!-- اکشن‌ها: غیرفعال‌شدن فقط با توضیح؛ «چرا نمی‌شود» دیده می‌شود -->
       <section v-if="isLive" class="mt-4 flex flex-col gap-2">
+        <div
+          v-if="isAwaitingPayment"
+          class="mb-1 rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-foreground"
+          role="status"
+        >
+          این نوبت هنوز در انتظار تکمیل پرداخت آنلاین است؛ پیش از پایان مهلت پرداخت آن را نهایی کنید.
+        </div>
+        <WqButton
+          v-if="isAwaitingPayment"
+          variant="primary"
+          block
+          icon="i-lucide-credit-card"
+          :loading="retryingPayment"
+          @click="retryPayment"
+        >
+          تکمیل پرداخت
+        </WqButton>
         <WqButton
           v-if="canReschedule"
           variant="secondary"

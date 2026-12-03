@@ -37,7 +37,12 @@ export default class AuthController {
   async verifyOtp({ request, response }: HttpContext) {
     const payload = await request.validateUsing(verifyOtpValidator)
     const auth = new AuthService()
-    const session = await auth.verifyOtp(payload.phone, payload.code, payload.requestId)
+    const session = await auth.verifyOtp(
+      payload.phone,
+      payload.code,
+      payload.requestId,
+      request.ip()
+    )
     const authMode = resolveAuthMode()
     const clientPlatform = request.header('x-client-platform')?.trim().toLowerCase()
 

@@ -28,6 +28,9 @@ export class MockBusinessService implements BusinessService {
     if (query.categoryId) {
       items = items.filter(b => b.categoryId === query.categoryId)
     }
+    if (query.minRating !== undefined && query.minRating > 0) {
+      items = items.filter(b => b.rating.average >= query.minRating!)
+    }
     if (search) {
       const lowerSearch = search.toLowerCase()
       // جستجو در نام/توضیح کسب‌وکار + نام خدمات
@@ -41,6 +44,13 @@ export class MockBusinessService implements BusinessService {
           b.description.includes(search) ||
           serviceBizIds.includes(b.id)
       )
+    }
+
+    if (query.sort === 'rating') {
+      items = [...items].sort((a, b) => b.rating.average - a.rating.average)
+    }
+    else if (query.sort === 'popular') {
+      items = [...items].sort((a, b) => (b.rating.count * b.rating.average) - (a.rating.count * a.rating.average))
     }
 
     const start = (page - 1) * perPage

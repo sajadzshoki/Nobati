@@ -37,4 +37,5 @@ export interface ProfileUpdateResult {
 export interface UserService {
   getProfile(): Promise<AppUser>
   updateProfile(input: UpdateProfileInput): Promise<ProfileUpdateResult>
+  deleteAccount(): Promise<{ deleted: true }>
 }

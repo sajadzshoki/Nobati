@@ -1,10 +1,19 @@
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { MultipartFile } from '@adonisjs/core/bodyparser'
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
+import Booking from '#models/booking'
+import Business from '#models/business'
+import Employee from '#models/employee'
+import BusinessMember from '#models/business_member'
 import { newId } from '#utils/id'
 import AppException from '#exceptions/app_exception'
 import { normalizeName, validateAvatarUrl, validateNamePart } from '#utils/validation'
+import { validateAndStripAvatarExif } from '#utils/image_safety'
 import { getObjectStorage } from '#services/storage/object_storage'
+import bookingConfig from '#config/booking'
 
 const ALLOWED_AVATAR_SUBTYPES = new Set(['jpeg', 'jpg', 'png', 'webp'])
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
@@ -69,14 +78,15 @@ export default class ProfileService {
       throw AppException.validation('آپلود تصویر ناموفق بود.', 'avatar')
     }
 
-    const buffer = await readFile(file.tmpPath)
-    const ext = file.subtype === 'jpeg' ? 'jpg' : file.subtype
+    const rawBuffer = await readFile(file.tmpPath)
+    const { buffer, subtype } = validateAndStripAvatarExif(rawBuffer, file.subtype)
+    const ext = subtype === 'jpeg' ? 'jpg' : subtype
     const key = `avatars/${user.id}/${newId()}.${ext}`
     const storage = getObjectStorage()
     const { url } = await storage.upload({
       key,
       buffer,
-      contentType: `image/${file.subtype}`,
+      contentType: `image/${subtype}`,
     })
 
     await this.deletePreviousAvatar(user)
@@ -92,6 +102,62 @@ export default class ProfileService {
     user.avatarStorageKey = null
     await user.save()
     return { url: null as string | null, persisted: true as const }
+  }
+
+  /**
+   * Anonymizes user PII, revokes all access tokens, removes favorites/memberships,
+   * and deletes stored avatar — blocked when active future bookings or non-deleted
+   * active/pending businesses still depend on this account.
+   */
+  async deleteAccount(user: User) {
+    const nowIso = DateTime.now().toUTC().toISO()!
+    const activeBooking = await Booking.query()
+      .where('customer_id', user.id)
+      .whereIn('status', [...bookingConfig.liveStatuses])
+      .where('end_at', '>', nowIso)
+      .first()
+    if (activeBooking) {
+      throw AppException.conflict(
+        'ACTIVE_BOOKINGS_EXIST',
+        'تا زمانی که نوبت پیش‌رو دارید، امکان حذف حساب وجود ندارد. لطفاً ابتدا نوبت‌های فعال خود را لغو کنید.'
+      )
+    }
+
+    const ownedBusiness = await Business.query()
+      .where('owner_user_id', user.id)
+      .whereNull('deleted_at')
+      .whereIn('status', ['active', 'pending_review'])
+      .first()
+    if (ownedBusiness) {
+      throw AppException.conflict(
+        'ACTIVE_BUSINESS_OWNED',
+        'شما مالک کسب‌وکار فعال در نوبتی هستید؛ پیش از حذف حساب باید وضعیت کسب‌وکار را تعیین تکلیف کنید.'
+      )
+    }
+
+    await this.deletePreviousAvatar(user)
+
+    const originalPhone = user.phone
+    const anonymizedPhone = `d${createHash('sha256').update(user.id).digest('hex').slice(0, 10)}`
+
+    await db.transaction(async (trx) => {
+      await trx.from('auth_access_tokens').where('tokenable_id', user.id).delete()
+      await trx.from('favorites').where('user_id', user.id).delete()
+      await trx.from('otp_challenges').where('phone', originalPhone).delete()
+
+      await Employee.query({ client: trx }).where('user_id', user.id).update({ userId: null })
+      await BusinessMember.query({ client: trx }).where('user_id', user.id).delete()
+
+      await User.query({ client: trx }).where('id', user.id).update({
+        phone: anonymizedPhone,
+        firstName: 'کاربر',
+        lastName: 'حذف‌شده',
+        avatarUrl: null,
+        avatarStorageKey: null,
+      })
+    })
+
+    return { deleted: true as const }
   }
 
   private async deletePreviousAvatar(user: User) {

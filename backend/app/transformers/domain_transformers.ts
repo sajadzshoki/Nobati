@@ -35,6 +35,10 @@ export function toOwnedBusinessDto(b: Business, category?: BusinessCategory | nu
   return {
     ...toBusinessDto(b, category),
     ownerUserId: b.ownerUserId,
+    timezone: b.timezone,
+    concurrentCapacity: b.concurrentCapacity,
+    paymentMode: b.paymentMode,
+    cancelMinMinutesBeforeStart: b.cancelMinMinutesBeforeStart,
   }
 }
 
@@ -65,11 +69,16 @@ export function toBookableEmployeeDto(e: Employee, serviceIds: string[]) {
   }
 }
 
-export function toBookingDto(b: Booking) {
+export function toBookingDto(
+  b: Booking,
+  extra?: { businessName?: string | null; categoryName?: string | null }
+) {
   return {
     id: b.id,
     customerId: b.customerId,
     businessId: b.businessId,
+    ...(extra?.businessName ? { businessName: extra.businessName } : {}),
+    ...(extra?.categoryName ? { categoryName: extra.categoryName } : {}),
     serviceId: b.serviceId,
     ...(b.employeeId ? { employeeId: b.employeeId } : {}),
     start: b.startAt.toISO()!,

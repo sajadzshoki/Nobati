@@ -117,9 +117,16 @@ const counts = computed(() => {
         />
         <SettingsRow
           v-if="businessId"
+          icon="i-lucide-clipboard-list"
+          title="مدیریت نوبت‌ها"
+          :subtitle="counts ? `${counts.upcoming} · ${counts.pending}` : 'تأیید، تکمیل، ثبت غیبت و لغو نوبت‌ها'"
+          :to="`/owner/business/${businessId}/bookings`"
+        />
+        <SettingsRow
+          v-if="businessId"
           icon="i-lucide-list"
           title="کسب‌وکارهای من"
-          subtitle="تغییر کسب‌وکاری که مدیریت می‌کنید"
+          subtitle="تغییر یا ثبت کسب‌وکار جدید"
           to="/owner/businesses"
         />
       </SettingsSection>
@@ -127,15 +134,8 @@ const counts = computed(() => {
       <SettingsSection
         v-if="counts"
         title="در فازهای بعدی"
-        description="این بخش‌ها هنوز ساخته نشده‌اند؛ برای همین باز نمی‌شوند."
+        description="این بخش هنوز ساخته نشده است؛ برای همین باز نمی‌شود."
       >
-        <SettingsInfoRow
-          icon="i-lucide-clipboard-list"
-          title="مدیریت نوبت‌ها"
-          :value="counts.upcoming"
-          :subtitle="`تأیید، لغو یا جابه‌جایی نوبت‌ها · ${counts.pending}`"
-          locked
-        />
         <SettingsInfoRow
           icon="i-lucide-message-square-text"
           title="نظرات مشتریان"

@@ -82,6 +82,7 @@ router
 
 router
   .group(() => {
+    router.delete('/me', [UsersController, 'destroyMe'])
     router.post('/me/avatar', [UsersController, 'uploadAvatar'])
     router.delete('/me/avatar', [UsersController, 'deleteAvatar'])
   })
@@ -104,7 +105,13 @@ router
     router.get('/', [OwnerController, 'index'])
     router.post('/', [OwnerController, 'store'])
     router.get('/:id', [OwnerController, 'show'])
+    router.patch('/:id', [OwnerController, 'update'])
     router.get('/:id/dashboard', [OwnerController, 'dashboard'])
+    router.get('/:id/bookings', [OwnerController, 'bookings'])
+    router.post('/:id/bookings/:bookingId/confirm', [OwnerController, 'confirmBooking'])
+    router.post('/:id/bookings/:bookingId/cancel', [OwnerController, 'cancelBooking'])
+    router.post('/:id/bookings/:bookingId/complete', [OwnerController, 'completeBooking'])
+    router.post('/:id/bookings/:bookingId/no-show', [OwnerController, 'noShowBooking'])
 
     router
       .group(() => {

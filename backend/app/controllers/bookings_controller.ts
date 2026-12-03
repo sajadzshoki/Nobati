@@ -18,7 +18,14 @@ export default class BookingsController {
   async mine({ auth, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
     const scope = (request.input('scope') ?? 'upcoming') as 'upcoming' | 'past'
-    return response.ok(await new BookingService().listMine(user.id, scope))
+    const result = await new BookingService().listMine(user.id, scope, {
+      page: request.input('page') ? Number(request.input('page')) : undefined,
+      perPage: request.input('perPage') ? Number(request.input('perPage')) : undefined,
+    })
+    if (request.input('paginated') === 'true') {
+      return response.ok(result)
+    }
+    return response.ok(result.items)
   }
 
   async show({ auth, params, response }: HttpContext) {

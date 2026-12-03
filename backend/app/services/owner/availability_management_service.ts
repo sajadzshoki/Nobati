@@ -36,15 +36,19 @@ export default class AvailabilityManagementService {
   async saveBusiness(userId: string, businessId: string, days: AvailabilityDay[]) {
     const business = await assertOwnedBusiness(userId, businessId)
     const normalized = this.normalizeWeek(days)
-    await BusinessAvailability.updateOrCreate(
-      { businessId: business.id },
-      {
+    const existing = await BusinessAvailability.query().where('business_id', business.id).first()
+    if (existing) {
+      existing.timezone = business.timezone
+      existing.days = normalized
+      await existing.save()
+    } else {
+      await BusinessAvailability.create({
         id: newId(),
         businessId: business.id,
         timezone: business.timezone,
         days: normalized,
-      }
-    )
+      })
+    }
     return this.businessView(business)
   }
 
@@ -104,15 +108,21 @@ export default class AvailabilityManagementService {
       throw AppException.validation(this.conflictMessage(conflictDays)!, 'days')
     }
 
-    await EmployeeAvailabilityOverride.updateOrCreate(
-      { businessId: business.id, employeeId: employee.id },
-      {
+    const existingOverride = await EmployeeAvailabilityOverride.query()
+      .where('business_id', business.id)
+      .where('employee_id', employee.id)
+      .first()
+    if (existingOverride) {
+      existingOverride.days = normalized
+      await existingOverride.save()
+    } else {
+      await EmployeeAvailabilityOverride.create({
         id: newId(),
         businessId: business.id,
         employeeId: employee.id,
         days: normalized,
-      }
-    )
+      })
+    }
     return this.detailOf(business, employee)
   }
 
@@ -302,6 +312,12 @@ export default class AvailabilityManagementService {
       }
       const intervals: AvailabilityInterval[] = day.enabled ? (day.intervals ?? []) : []
       if (day.enabled) {
+        if (intervals.length === 0) {
+          throw AppException.validation(
+            `برای روز ${weekdayLabelFa(weekday)} حداقل یک بازهٔ زمانی وارد کنید.`,
+            'days'
+          )
+        }
         const error = validateIntervals(intervals)
         if (error) throw AppException.validation(error, 'days')
       }

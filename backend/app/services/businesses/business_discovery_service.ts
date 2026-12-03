@@ -1,5 +1,6 @@
 import Business from '#models/business'
 import BusinessCategory from '#models/business_category'
+import BusinessMember from '#models/business_member'
 import Service from '#models/service'
 import Employee from '#models/employee'
 import db from '@adonisjs/lucid/services/db'
@@ -17,18 +18,35 @@ export default class BusinessDiscoveryService {
     return rows.map(toCategoryDto)
   }
 
-  async list(query: { search?: string; categoryId?: string; page?: number; perPage?: number }) {
-    const page = query.page ?? 1
-    const perPage = Math.min(query.perPage ?? 50, 100)
+  async list(query: {
+    search?: string
+    categoryId?: string
+    minRating?: number
+    sort?: 'relevance' | 'rating' | 'popular' | 'nearest'
+    page?: number
+    perPage?: number
+  }) {
+    const page = Math.max(1, Number(query.page) || 1)
+    const perPage = Math.min(100, Math.max(1, Number(query.perPage) || 50))
     const q = Business.query().where('status', 'active').whereNull('deleted_at')
     if (query.categoryId) q.where('category_id', query.categoryId)
+    if (query.minRating !== undefined && Number.isFinite(query.minRating) && query.minRating > 0) {
+      q.where('rating_average', '>=', query.minRating)
+    }
     if (query.search?.trim()) {
       const term = `%${query.search.trim()}%`
       q.where((builder) => {
         builder.whereILike('name', term).orWhereILike('description', term)
       })
     }
-    const result = await q.orderBy('name', 'asc').paginate(page, perPage)
+    if (query.sort === 'rating') {
+      q.orderBy('rating_average', 'desc').orderBy('rating_count', 'desc')
+    } else if (query.sort === 'popular') {
+      q.orderBy('rating_count', 'desc').orderBy('rating_average', 'desc')
+    } else {
+      q.orderBy('name', 'asc')
+    }
+    const result = await q.paginate(page, perPage)
     return {
       items: result.all().map((b) => toBusinessDto(b)),
       total: result.total,
@@ -191,6 +209,12 @@ export default class BusinessDiscoveryService {
       .where('owner_user_id', userId)
       .first()
     if (owned) return true
+    const ownerMember = await BusinessMember.query()
+      .where('business_id', businessId)
+      .where('user_id', userId)
+      .where('role', 'owner')
+      .first()
+    if (ownerMember) return true
 
     const bookingQuery = db
       .from('bookings')

@@ -98,8 +98,11 @@ async function submit() {
     </div>
 
     <p class="t-caption mt-auto pt-8 text-center">
-      با ورود یا ثبت‌نام در نوبتی، <span class="font-medium text-foreground-secondary">قوانین استفاده</span> و
-      <span class="font-medium text-foreground-secondary">حریم خصوصی</span> را می‌پذیرید.
+      با ورود یا ثبت‌نام در نوبتی،
+      <NuxtLink to="/legal/terms" class="font-medium text-primary hover:underline">قوانین استفاده</NuxtLink>
+      و
+      <NuxtLink to="/legal/privacy" class="font-medium text-primary hover:underline">حریم خصوصی</NuxtLink>
+      را می‌پذیرید.
     </p>
   </div>
 </template>

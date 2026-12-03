@@ -51,35 +51,64 @@ export function useCustomerBookings() {
    * گورِ سرویس) — نه از فهرست قابل‌رزرو؛ وگرنه غیرفعال‌کردن یک سرویس، نوبت‌های
    * قبلی مشتری را بی‌نام می‌کرد.
    */
-  async function enrich(booking: Booking): Promise<BookingWithDetails> {
-    const [business, categories, serviceHistory, employeeHistory] = await Promise.all([
-      services.businesses.getById(booking.businessId),
-      services.businesses.listCategories(),
-      booking.serviceSnapshot
-        ? Promise.resolve(booking.serviceSnapshot)
-        : services.businesses.getServiceForHistory(booking.serviceId),
-      // نام پرسنل هم «تاریخچه» است: غیرفعال یا حذف‌شدن او از سمت مدیر، نباید
-      // نوبت ثبت‌شدهٔ مشتری را بی‌نام کند (فاز ۱۰).
-      booking.employeeId
-        ? (booking.employeeSnapshot ?? services.businesses.getEmployeeForHistory(booking.employeeId))
-        : Promise.resolve(null)
+  async function enrichBatch(rows: Booking[]): Promise<BookingWithDetails[]> {
+    if (rows.length === 0) return []
+
+    const missingBizIds = [...new Set(rows.filter(b => !b.businessName).map(b => b.businessId))]
+    const needCategories = missingBizIds.length > 0 && rows.some(b => !b.categoryName)
+    const missingServiceIds = [...new Set(rows.filter(b => !b.serviceSnapshot).map(b => b.serviceId))]
+    const missingEmployeeIds = [
+      ...new Set(
+        rows
+          .filter(b => b.employeeId && !b.employeeSnapshot)
+          .map(b => b.employeeId!)
+      )
+    ]
+
+    const [businessesList, categories, servicesList, employeesList] = await Promise.all([
+      Promise.all(missingBizIds.map(id => services.businesses.getById(id))),
+      needCategories ? services.businesses.listCategories() : Promise.resolve([]),
+      Promise.all(missingServiceIds.map(id => services.businesses.getServiceForHistory(id))),
+      Promise.all(missingEmployeeIds.map(id => services.businesses.getEmployeeForHistory(id)))
     ])
 
-    const category = business ? categories.find(c => c.id === business.categoryId) : null
+    const bizMap = new Map(
+      missingBizIds.map((id, i) => [id, businessesList[i] ?? null])
+    )
+    const catMap = new Map(categories.map(c => [c.id, c]))
+    const svcMap = new Map(
+      missingServiceIds.map((id, i) => [id, servicesList[i] ?? null])
+    )
+    const empMap = new Map(
+      missingEmployeeIds.map((id, i) => [id, employeesList[i] ?? null])
+    )
 
-    return {
-      ...booking,
-      businessName: business?.name ?? 'کسب‌وکار نامشخص',
-      serviceName: serviceHistory?.name ?? 'سرویس حذف‌شده',
-      employeeName: booking.employeeId ? (employeeHistory?.name ?? 'پرسنل حذف‌شده') : undefined,
-      businessCategoryName: category?.name,
-      // مدت: اسنپ‌شات، وگرنه بازهٔ خودِ نوبت (هیچ‌وقت عدد ساختگی نه)
-      serviceDuration: serviceHistory?.durationMinutes
-        ?? Math.max(
-          0,
-          Math.round((new Date(booking.end).getTime() - new Date(booking.start).getTime()) / 60_000)
-        )
-    }
+    return rows.map((booking) => {
+      const biz = bizMap.get(booking.businessId) ?? null
+      const category = biz ? catMap.get(biz.categoryId) ?? null : null
+      const serviceHistory = booking.serviceSnapshot ?? svcMap.get(booking.serviceId) ?? null
+      const employeeHistory = booking.employeeId
+        ? (booking.employeeSnapshot ?? empMap.get(booking.employeeId) ?? null)
+        : null
+
+      return {
+        ...booking,
+        businessName: booking.businessName ?? biz?.name ?? 'کسب‌وکار نامشخص',
+        serviceName: serviceHistory?.name ?? 'سرویس حذف‌شده',
+        employeeName: booking.employeeId ? (employeeHistory?.name ?? 'پرسنل حذف‌شده') : undefined,
+        businessCategoryName: booking.categoryName ?? category?.name,
+        serviceDuration: serviceHistory?.durationMinutes
+          ?? Math.max(
+            0,
+            Math.round((new Date(booking.end).getTime() - new Date(booking.start).getTime()) / 60_000)
+          )
+      }
+    })
+  }
+
+  async function enrich(booking: Booking): Promise<BookingWithDetails> {
+    const [enriched] = await enrichBatch([booking])
+    return enriched!
   }
 
   async function fetchBookings(): Promise<void> {
@@ -90,12 +119,9 @@ export function useCustomerBookings() {
         services.bookings.listMine('upcoming'),
         services.bookings.listMine('past')
       ])
-      const [enrichedUpcoming, enrichedPast] = await Promise.all([
-        Promise.all(upcomingRows.map(enrich)),
-        Promise.all(pastRows.map(enrich))
-      ])
-      upcoming.value = enrichedUpcoming
-      past.value = enrichedPast
+      const combined = await enrichBatch([...upcomingRows, ...pastRows])
+      upcoming.value = combined.slice(0, upcomingRows.length)
+      past.value = combined.slice(upcomingRows.length)
     }
     catch (error) {
       // پیام سرویس (فارسی) تنها چیزی است که کاربر می‌بیند؛ جزئیات فنی نمی‌آید

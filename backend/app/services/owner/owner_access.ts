@@ -1,4 +1,5 @@
 import Business from '#models/business'
+import BusinessMember from '#models/business_member'
 import AppException from '#exceptions/app_exception'
 
 /**
@@ -14,7 +15,15 @@ export async function assertOwnedBusiness(userId: string, businessId: string): P
   if (!business) {
     throw AppException.notFound('چنین کسب‌وکاری در نوبتی ثبت نشده است.')
   }
-  if (business.ownerUserId !== userId) {
+  if (business.ownerUserId === userId) {
+    return business
+  }
+  const ownerMember = await BusinessMember.query()
+    .where('business_id', business.id)
+    .where('user_id', userId)
+    .where('role', 'owner')
+    .first()
+  if (!ownerMember) {
     throw AppException.forbidden(
       'شما مدیر این کسب‌وکار نیستید؛ فقط کسب‌وکارهای خودتان قابل مدیریت‌اند.'
     )

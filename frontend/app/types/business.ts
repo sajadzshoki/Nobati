@@ -22,6 +22,8 @@ export interface BusinessRating {
 /** وضعیت چرخهٔ حیات کسب‌وکار در پلتفرم */
 export type BusinessStatus = 'active' | 'pending_review' | 'suspended'
 
+export type BusinessPaymentMode = 'online_zarinpal' | 'at_venue'
+
 export interface Business {
   id: EntityId
   slug: string
@@ -37,6 +39,10 @@ export interface Business {
   isVerified: boolean
   status: BusinessStatus
   ownerUserId?: EntityId
+  timezone?: string
+  concurrentCapacity?: number
+  paymentMode?: BusinessPaymentMode
+  cancelMinMinutesBeforeStart?: number | null
   createdAt: ISODateTime
 }
 

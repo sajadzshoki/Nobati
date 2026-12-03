@@ -1,14 +1,34 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
 import BusinessDiscoveryService from '#services/businesses/business_discovery_service'
 import AvailabilityQueryService from '#services/availability/availability_query_service'
+import AppException from '#exceptions/app_exception'
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+function parseDateKey(raw: unknown, field: string): string {
+  if (typeof raw !== 'string' || !DATE_KEY_RE.test(raw)) {
+    throw AppException.validation('فرمت تاریخ باید YYYY-MM-DD باشد.', field)
+  }
+  const dt = DateTime.fromFormat(raw, 'yyyy-MM-dd', { zone: 'UTC' })
+  if (!dt.isValid || dt.toFormat('yyyy-MM-dd') !== raw) {
+    throw AppException.validation('تاریخ نامعتبر است.', field)
+  }
+  return raw
+}
 
 export default class BusinessesController {
   async index({ request, response }: HttpContext) {
     const svc = new BusinessDiscoveryService()
+    const rawMinRating = request.input('minRating')
+    const parsedMinRating =
+      rawMinRating !== undefined && rawMinRating !== '' ? Number(rawMinRating) : undefined
     return response.ok(
       await svc.list({
         search: request.input('search'),
         categoryId: request.input('categoryId'),
+        minRating: parsedMinRating,
+        sort: request.input('sort'),
         page: Number(request.input('page') ?? 1),
         perPage: Number(request.input('perPage') ?? 50),
       })
@@ -56,12 +76,7 @@ export default class BusinessesController {
   }
 
   async availability({ params, request, response }: HttpContext) {
-    const date = request.input('date')
-    if (!date) {
-      return response.status(422).json({
-        error: { code: 'VALIDATION_ERROR', message: 'تاریخ الزامی است.', field: 'date' },
-      })
-    }
+    const date = parseDateKey(request.input('date'), 'date')
     return response.ok(
       await new AvailabilityQueryService().getDayAvailability({
         businessId: params.id,
@@ -73,15 +88,13 @@ export default class BusinessesController {
   }
 
   async availabilityRange({ params, request, response }: HttpContext) {
-    const from = request.input('from')
-    const to = request.input('to')
-    if (!from || !to) {
-      return response.status(422).json({
-        error: { code: 'VALIDATION_ERROR', message: 'بازهٔ تاریخ الزامی است.', field: 'from' },
-      })
+    const from = parseDateKey(request.input('from'), 'from')
+    const to = parseDateKey(request.input('to'), 'to')
+    if (from > to) {
+      throw AppException.validation('تاریخ شروع باید قبل یا برابر تاریخ پایان باشد.', 'from')
     }
     const dates: string[] = []
-    let cursor = from as string
+    let cursor = from
     while (cursor <= to && dates.length < 31) {
       dates.push(cursor)
       const [y, m, d] = cursor.split('-').map(Number)
@@ -97,10 +110,11 @@ export default class BusinessesController {
   }
 
   async slots({ params, request, response }: HttpContext) {
+    const date = parseDateKey(request.input('date'), 'date')
     return response.ok(
       await new AvailabilityQueryService().getSlots({
         businessId: params.id,
-        date: request.input('date'),
+        date,
         serviceId: request.input('serviceId'),
         employeeId: request.input('employeeId'),
       })
