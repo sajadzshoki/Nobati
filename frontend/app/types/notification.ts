@@ -1,4 +1,4 @@
-export type NotificationType = 'booking' | 'review' | 'chat' | 'system'
+export type NotificationType = 'booking' | 'payment' | 'campaign' | 'support' | 'review' | 'chat' | 'system'
 
 export interface AppNotification {
   id: EntityId
@@ -7,6 +7,7 @@ export interface AppNotification {
   title: string
   body: string
   isRead: boolean
-  actionUrl?: string
+  readAt?: ISODateTime | null
+  actionUrl?: string | null
   createdAt: ISODateTime
 }

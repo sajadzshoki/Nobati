@@ -6,6 +6,7 @@ import BusinessCategory from '#models/business_category'
 import Business from '#models/business'
 import Service from '#models/service'
 import Employee from '#models/employee'
+import EmployeeService from '#models/employee_service'
 import BusinessMember from '#models/business_member'
 import BusinessAvailability from '#models/business_availability'
 import Banner from '#models/banner'
@@ -43,14 +44,8 @@ export default class MainSeeder extends BaseSeeder {
       await category.save()
     }
 
-    const demoCover =
-      'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800&h=500&fit=crop'
-    const demoGallery = [
-      'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=400&h=400&fit=crop',
-      'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=400&h=400&fit=crop',
-      'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=400&h=400&fit=crop',
-      'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=400&h=400&fit=crop',
-    ]
+    const demoCover = '/images/demo-cover.svg'
+    const demoGallery = ['/images/demo-gallery.svg']
 
     let business = await Business.findBy('slug', 'demo-barber')
     if (!business) {
@@ -141,6 +136,18 @@ export default class MainSeeder extends BaseSeeder {
       })
     }
 
+    const existingEmployeeService = await EmployeeService.query()
+      .where('employee_id', employee.id)
+      .where('service_id', service.id)
+      .first()
+    if (!existingEmployeeService) {
+      await EmployeeService.create({
+        id: newId(),
+        employeeId: employee.id,
+        serviceId: service.id,
+      })
+    }
+
     const avail = await BusinessAvailability.findBy('business_id', business.id)
     if (!avail) {
       const days = [
@@ -168,11 +175,12 @@ export default class MainSeeder extends BaseSeeder {
     if (existingBanners.length === 0) {
       await Banner.create({
         id: newId(),
-        image: '/images/banners/nobati-promo.png',
+        imageUrl: '/images/banners/nobati-promo.png',
         title: 'نوبتت رو آنلاین و بی‌معطلی رزرو کن',
-        link: '/search',
-        order: 1,
-        active: true,
+        linkUrl: '/search',
+        placement: 'home_top',
+        sortOrder: 1,
+        isActive: true,
       })
     }
 

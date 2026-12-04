@@ -102,7 +102,12 @@ export function useSearchState() {
   })
 
   const hasAnySearchContext = computed(() => {
-    return query.value.trim() !== '' || categoryId.value !== null || hasActiveFilters.value
+    return (
+      query.value.trim() !== ''
+      || categoryId.value !== null
+      || sort.value !== 'relevance'
+      || hasActiveFilters.value
+    )
   })
 
   return {

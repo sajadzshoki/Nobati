@@ -4,10 +4,11 @@ import { isNativePlatform } from '~/utils/capacitor'
 /**
  * ذخیرهٔ توکن/نشست حالت `api`.
  *
- * وب:
- *   کوکی‌های `wq_access_token` / `wq_api_session` (sameSite=lax).
- *   `useCookie` فقط در سازنده صدا زده می‌شود (داخل پلاگین Nuxt) تا
- *   NUXT_E1001 هنگام فراخوانی‌های بعدی رخ ندهد.
+ * وب (`AUTH_MODE=dual`):
+ *   توکن واقعی فقط در کوکی `HttpOnly` بک‌اند نگه داشته می‌شود و هرگز در
+ *   `document.cookie` یا Web Storage ذخیره نمی‌شود. کوکی غیرحساس
+ *   `wq_api_session` فقط snapshot پروفایل کاربر (با `accessToken: ''`) را
+ *   برای هیدراتاسیون اولیهٔ UI نگه می‌دارد.
  *
  * Capacitor (native):
  *   Keystore/Keychain از طریق `capacitor-secure-storage-plugin`.
@@ -24,17 +25,21 @@ interface SecureStorageLike {
 }
 
 export class ApiTokenStore {
-  private readonly tokenCookie = useCookie<string | null>(ACCESS_TOKEN_KEY, {
+  private readonly isHttpsClient =
+    import.meta.client && typeof window !== 'undefined' && window.location.protocol === 'https:'
+
+  /** پاک‌سازی کوکی قدیمی توکن در وب — هرگز مقدار جدیدی روی آن نوشته نمی‌شود. */
+  private readonly legacyTokenCookie = useCookie<string | null>(ACCESS_TOKEN_KEY, {
     default: () => null,
     sameSite: 'lax',
-    secure: !import.meta.dev,
+    secure: this.isHttpsClient,
     maxAge: MAX_AGE_SECONDS,
   })
 
   private readonly sessionCookie = useCookie<AuthSession | null>(SESSION_KEY, {
     default: () => null,
     sameSite: 'lax',
-    secure: !import.meta.dev,
+    secure: this.isHttpsClient,
     maxAge: MAX_AGE_SECONDS,
   })
 
@@ -83,17 +88,20 @@ export class ApiTokenStore {
 
   async getToken(): Promise<string | null> {
     if (isNativePlatform()) {
-      const value = await this.readSecure(ACCESS_TOKEN_KEY)
-      if (value) return value
+      return await this.readSecure(ACCESS_TOKEN_KEY)
     }
-    return this.tokenCookie.value ?? null
+    // وب از کوکی HttpOnly بک‌اند استفاده می‌کند؛ توکن خام در JS نگهداری نمی‌شود.
+    return null
   }
 
   async setToken(token: string | null): Promise<void> {
     if (isNativePlatform()) {
       await this.writeSecure(ACCESS_TOKEN_KEY, token)
+      return
     }
-    this.tokenCookie.value = token
+    if (this.legacyTokenCookie.value !== null) {
+      this.legacyTokenCookie.value = null
+    }
   }
 
   async getSession(): Promise<AuthSession | null> {
@@ -107,6 +115,7 @@ export class ApiTokenStore {
           return null
         }
       }
+      return null
     }
     return this.sessionCookie.value
   }
@@ -114,8 +123,12 @@ export class ApiTokenStore {
   async setSession(session: AuthSession | null): Promise<void> {
     if (isNativePlatform()) {
       await this.writeSecure(SESSION_KEY, session ? JSON.stringify(session) : null)
+      return
     }
-    this.sessionCookie.value = session
+    if (this.legacyTokenCookie.value !== null) {
+      this.legacyTokenCookie.value = null
+    }
+    this.sessionCookie.value = session ? { ...session, accessToken: '' } : null
   }
 
   async clear(): Promise<void> {

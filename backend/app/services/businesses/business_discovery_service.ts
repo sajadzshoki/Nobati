@@ -1,5 +1,6 @@
 import Business from '#models/business'
 import BusinessCategory from '#models/business_category'
+import BusinessMember from '#models/business_member'
 import Service from '#models/service'
 import Employee from '#models/employee'
 import db from '@adonisjs/lucid/services/db'
@@ -13,22 +14,42 @@ import { haversineKm, parseLatLng } from '#utils/geo'
 
 export default class BusinessDiscoveryService {
   async listCategories() {
-    const rows = await BusinessCategory.query().orderBy('sort_order', 'asc')
+    const rows = await BusinessCategory.query()
+      .where('is_active', true)
+      .whereNull('deleted_at')
+      .orderBy('sort_order', 'asc')
     return rows.map(toCategoryDto)
   }
 
-  async list(query: { search?: string; categoryId?: string; page?: number; perPage?: number }) {
-    const page = query.page ?? 1
-    const perPage = Math.min(query.perPage ?? 50, 100)
+  async list(query: {
+    search?: string
+    categoryId?: string
+    minRating?: number
+    sort?: 'relevance' | 'rating' | 'popular' | 'nearest'
+    page?: number
+    perPage?: number
+  }) {
+    const page = Math.max(1, Number(query.page) || 1)
+    const perPage = Math.min(100, Math.max(1, Number(query.perPage) || 50))
     const q = Business.query().where('status', 'active').whereNull('deleted_at')
     if (query.categoryId) q.where('category_id', query.categoryId)
+    if (query.minRating !== undefined && Number.isFinite(query.minRating) && query.minRating > 0) {
+      q.where('rating_average', '>=', query.minRating)
+    }
     if (query.search?.trim()) {
       const term = `%${query.search.trim()}%`
       q.where((builder) => {
         builder.whereILike('name', term).orWhereILike('description', term)
       })
     }
-    const result = await q.orderBy('name', 'asc').paginate(page, perPage)
+    if (query.sort === 'rating') {
+      q.orderBy('rating_average', 'desc').orderBy('rating_count', 'desc')
+    } else if (query.sort === 'popular') {
+      q.orderBy('rating_count', 'desc').orderBy('rating_average', 'desc')
+    } else {
+      q.orderBy('name', 'asc')
+    }
+    const result = await q.paginate(page, perPage)
     return {
       items: result.all().map((b) => toBusinessDto(b)),
       total: result.total,
@@ -161,15 +182,50 @@ export default class BusinessDiscoveryService {
     return employees.map((e) => toBookableEmployeeDto(e, byEmployee.get(e.id) ?? []))
   }
 
-  async getServiceHistorySnapshot(serviceId: string) {
+  async getServiceHistorySnapshot(serviceId: string, userId: string, isAdmin = false) {
     const service = await Service.query().where('id', serviceId).first()
     if (!service) return null
+    if (!isAdmin) {
+      const hasAccess = await this.hasHistoryAccess(userId, service.businessId, { serviceId })
+      if (!hasAccess) return null
+    }
     return { name: service.name, durationMinutes: service.durationMinutes }
   }
 
-  async getEmployeeHistorySnapshot(employeeId: string) {
+  async getEmployeeHistorySnapshot(employeeId: string, userId: string, isAdmin = false) {
     const employee = await Employee.query().where('id', employeeId).first()
     if (!employee) return null
+    if (!isAdmin && employee.userId !== userId) {
+      const hasAccess = await this.hasHistoryAccess(userId, employee.businessId, { employeeId })
+      if (!hasAccess) return null
+    }
     return { name: employee.displayName }
+  }
+
+  private async hasHistoryAccess(
+    userId: string,
+    businessId: string,
+    filter: { serviceId?: string; employeeId?: string }
+  ): Promise<boolean> {
+    const owned = await Business.query()
+      .where('id', businessId)
+      .where('owner_user_id', userId)
+      .first()
+    if (owned) return true
+    const ownerMember = await BusinessMember.query()
+      .where('business_id', businessId)
+      .where('user_id', userId)
+      .where('role', 'owner')
+      .first()
+    if (ownerMember) return true
+
+    const bookingQuery = db
+      .from('bookings')
+      .where('customer_id', userId)
+      .where('business_id', businessId)
+    if (filter.serviceId) bookingQuery.where('service_id', filter.serviceId)
+    if (filter.employeeId) bookingQuery.where('employee_id', filter.employeeId)
+    const booking = await bookingQuery.first()
+    return Boolean(booking)
   }
 }

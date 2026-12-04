@@ -16,7 +16,8 @@ useHead({ title: 'پروفایل' })
 
 const { profile, initializing, error, load } = useUserProfile()
 const { isSystemAdmin } = useAuth()
-const { availableModes, currentMode, canSwitchMode, modeContextLabel } = useUserMode()
+const { availableModes, currentMode, canSwitchMode, modeContextLabel, isAdmin } = useUserMode()
+const hasAdminAccess = computed(() => isAdmin.value || isSystemAdmin.value)
 const { count: savedCount } = useSavedBusinesses()
 const { confirmOpen, pending: logoutPending, request: askLogout, confirmLogout, cancel } = useLogout()
 const { label: themeLabel } = useThemePreference()
@@ -90,6 +91,12 @@ const modeLabel = computed(() => {
       <!-- تنظیمات برنامه -->
       <SettingsSection v-if="!initializing" title="تنظیمات">
         <SettingsRow
+          to="/invites"
+          icon="i-lucide-mail"
+          title="دعوت‌نامه‌های همکاری"
+          subtitle="مشاهده و پذیرش دعوت کسب‌وکارها برای کارمندان"
+        />
+        <SettingsRow
           to="/settings"
           icon="i-lucide-palette"
           title="ظاهر و حالت نمایش"
@@ -109,29 +116,24 @@ const modeLabel = computed(() => {
           :value="modeLabel"
           @click="modeSwitcherOpen = true"
         />
-        <template #footer>
-          فهرست نشان‌شده‌های شما: {{ toFaDigits(savedCount) }} کسب‌وکار — از تب
-          «نشان‌شده‌ها» در دسترس است.
-        </template>
-      </SettingsSection>
-
-      <!-- پنل ادمین سیستم (فقط برای کاربران دارای دسترسی ادمین) -->
-      <SettingsSection
-        v-if="!initializing && isSystemAdmin"
-        title="مدیریت پلتفرم (ادمین)"
-        description="تنظیمات و محتوای عمومی نوبتی"
-      >
         <SettingsRow
+          v-if="hasAdminAccess"
+          to="/admin"
+          icon="i-lucide-shield"
+          title="پنل مدیریت سیستم"
+          subtitle="مدیریت کاربران، کسب‌وکارها، نوبت‌ها و استردادها"
+        />
+        <SettingsRow
+          v-if="hasAdminAccess"
           to="/admin/banners"
           icon="i-lucide-images"
           title="مدیریت بنرهای صفحهٔ خانه"
           subtitle="افزودن و ویرایش بنرهای کاروسل"
         />
-        <SettingsRow
-          to="/admin"
-          icon="i-lucide-shield-check"
-          title="پیشخوان پنل ادمین"
-        />
+        <template #footer>
+          فهرست نشان‌شده‌های شما: {{ toFaDigits(savedCount) }} کسب‌وکار — از تب
+          «نشان‌شده‌ها» در دسترس است.
+        </template>
       </SettingsSection>
 
       <!-- عملیات حساب — جدا از ناوبری عادی -->

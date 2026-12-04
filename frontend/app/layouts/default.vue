@@ -18,6 +18,7 @@ const showHeader = computed(() => route.meta.header !== false)
 
 <template>
   <div class="min-h-dvh overflow-x-clip bg-background text-foreground">
+    <AppSandboxBanner />
     <AppHeader v-if="showHeader" />
 
     <main

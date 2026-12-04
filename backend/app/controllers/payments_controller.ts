@@ -65,7 +65,10 @@ export default class PaymentsController {
    * Lets the user confirm or cancel before hitting the real callback route.
    */
   async fakeCheckout({ request, response }: HttpContext) {
-    if (env.get('ZARINPAL_DRIVER') !== 'fake' && !app.inTest) {
+    if (
+      env.get('NODE_ENV') === 'production' ||
+      (env.get('ZARINPAL_DRIVER') !== 'fake' && !app.inTest)
+    ) {
       return response.notFound({
         error: { code: 'NOT_FOUND', message: 'یافت نشد.', field: null },
       })
@@ -75,11 +78,21 @@ export default class PaymentsController {
     if (!authority) {
       return response.status(422).send('Authority required')
     }
+    const escapeHtml = (value: string) =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
     const ok = `/payments/zarinpal/callback?Authority=${encodeURIComponent(authority)}&Status=OK`
     const nok = `/payments/zarinpal/callback?Authority=${encodeURIComponent(authority)}&Status=NOK`
-    const amountLabel = amount
-      ? `${Number(amount).toLocaleString('fa-IR')} ریال`
-      : '—'
+    const verifyFail = `/payments/zarinpal/callback?Authority=${encodeURIComponent(authority)}&Status=VERIFY_FAIL`
+    const needsRefund = `/payments/zarinpal/callback?Authority=${encodeURIComponent(authority)}&Status=NEEDS_REFUND`
+    const parsedAmount = Number(amount)
+    const amountLabel =
+      amount && Number.isFinite(parsedAmount) ? `${parsedAmount.toLocaleString('fa-IR')} ریال` : '—'
+    const safeAuthority = escapeHtml(authority)
     return response.header('Content-Type', 'text/html; charset=utf-8').send(`<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -92,15 +105,19 @@ export default class PaymentsController {
             border-radius: 0.75rem; text-decoration: none; font-weight: 600; }
     .ok { background: #0d9488; color: #fff; }
     .nok { background: #f1f5f9; color: #0f172a; }
+    .warn { background: #fef3c7; color: #92400e; }
+    .err { background: #fee2e2; color: #991b1b; }
     .meta { color: #64748b; font-size: 0.9rem; word-break: break-all; }
   </style>
 </head>
 <body>
   <h1>درگاه آزمایشی</h1>
   <p>این صفحه فقط با <code>ZARINPAL_DRIVER=fake</code> فعال است. پرداخت واقعی انجام نمی‌شود.</p>
-  <p class="meta">مبلغ: ${amountLabel}<br/>Authority: ${authority}</p>
+  <p class="meta">مبلغ: ${amountLabel}<br/>Authority: ${safeAuthority}</p>
   <a class="btn ok" href="${ok}">پرداخت موفق</a>
   <a class="btn nok" href="${nok}">انصراف از پرداخت</a>
+  <a class="btn err" href="${verifyFail}">شبیه‌سازی خطای تایید (verify-fail)</a>
+  <a class="btn warn" href="${needsRefund}">شبیه‌سازی پرداخت پس از انقضا (needs_refund)</a>
 </body>
 </html>`)
   }

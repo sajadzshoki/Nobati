@@ -2,6 +2,8 @@ import type { AuthService } from '~/services/auth/auth-service'
 import type { AvatarService } from '~/services/avatars/avatar-service'
 import type { AppUser } from '~/types/user'
 import { requireMockSession } from '~/services/mocks/session'
+import { allMockBookings } from '~/services/mocks/bookings'
+import { MOCK_BUSINESSES } from '~/services/mocks/businesses'
 import { patchMockUserState, readMockUserState } from '~/services/mocks/user-state'
 import { ServiceError } from '~/utils/errors'
 import { normalizeName, validateNamePart } from '~/utils/validation'
@@ -84,5 +86,37 @@ export class MockUserService implements UserService {
     const updated = this.compose({ ...session.user, ...patch })
     await this.auth.replaceSessionUser(updated)
     return { user: updated, avatarPersisted }
+  }
+
+  async deleteAccount(): Promise<{ deleted: true }> {
+    const flags = useMockFlags()
+    await delay()
+    if (flags.enabled.value && flags.forceError.value) throw ServiceError.network()
+    const session = await requireMockSession(this.auth)
+    const userId = session.user.id
+
+    const nowMs = Date.now()
+    const hasActiveBooking = allMockBookings().some(
+      b => b.customerId === userId
+        && (b.status === 'pending' || b.status === 'confirmed')
+        && new Date(b.end).getTime() > nowMs
+    )
+    if (hasActiveBooking) {
+      throw ServiceError.conflict(
+        'تا زمانی که نوبت پیش‌رو دارید، امکان حذف حساب وجود ندارد. لطفاً ابتدا نوبت‌های فعال خود را لغو کنید.'
+      )
+    }
+
+    const ownsActiveBiz = MOCK_BUSINESSES.some(
+      b => b.ownerUserId === userId && (b.status === 'active' || b.status === 'pending_review')
+    )
+    if (ownsActiveBiz) {
+      throw ServiceError.conflict(
+        'شما مالک کسب‌وکار فعال در نوبتی هستید؛ پیش از حذف حساب باید وضعیت کسب‌وکار را تعیین تکلیف کنید.'
+      )
+    }
+
+    await this.auth.logout()
+    return { deleted: true }
   }
 }

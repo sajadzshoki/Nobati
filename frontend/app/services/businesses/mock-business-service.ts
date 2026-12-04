@@ -22,11 +22,12 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 }
 
 export class MockBusinessService implements BusinessService {
+  private readonly flags = useMockFlags()
+
   async list(query: BusinessListQuery = {}): Promise<Paginated<Business>> {
-    const flags = useMockFlags()
     await delay()
-    if (flags.forceError.value) throw ServiceError.network()
-    if (flags.forceEmpty.value) {
+    if (this.flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceEmpty.value) {
       return { items: [], total: 0, page: query.page ?? 1, perPage: query.perPage ?? 10 }
     }
 
@@ -37,6 +38,9 @@ export class MockBusinessService implements BusinessService {
     let items = MOCK_BUSINESSES.filter(b => b.status === 'active')
     if (query.categoryId) {
       items = items.filter(b => b.categoryId === query.categoryId)
+    }
+    if (query.minRating !== undefined && query.minRating > 0) {
+      items = items.filter(b => b.rating.average >= query.minRating!)
     }
     if (search) {
       const lowerSearch = search.toLowerCase()
@@ -51,6 +55,13 @@ export class MockBusinessService implements BusinessService {
           b.description.includes(search) ||
           serviceBizIds.includes(b.id)
       )
+    }
+
+    if (query.sort === 'rating') {
+      items = [...items].sort((a, b) => b.rating.average - a.rating.average)
+    }
+    else if (query.sort === 'popular') {
+      items = [...items].sort((a, b) => (b.rating.count * b.rating.average) - (a.rating.count * a.rating.average))
     }
 
     const start = (page - 1) * perPage
@@ -68,16 +79,14 @@ export class MockBusinessService implements BusinessService {
   }
 
   async listCategories(): Promise<BusinessCategory[]> {
-    const flags = useMockFlags()
     await delay(150)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     return MOCK_CATEGORIES
   }
 
   async listFeatured(): Promise<Business[]> {
-    const flags = useMockFlags()
     await delay(300)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     // کسب‌وکارهای تاییدشده با امتیاز بالا
     return MOCK_BUSINESSES
       .filter(b => b.status === 'active' && b.isVerified)
@@ -86,9 +95,8 @@ export class MockBusinessService implements BusinessService {
   }
 
   async listPopular(): Promise<Business[]> {
-    const flags = useMockFlags()
     await delay(250)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
     // محبوب‌ترین‌ها بر اساس تعداد نظر × میانگین امتیاز
     return MOCK_BUSINESSES
       .filter(b => b.status === 'active')
@@ -97,9 +105,8 @@ export class MockBusinessService implements BusinessService {
   }
 
   async listNearby(query?: NearbyQuery): Promise<BusinessWithDistance[]> {
-    const flags = useMockFlags()
     await delay(350)
-    if (flags.forceError.value) throw ServiceError.network()
+    if (this.flags.forceError.value) throw ServiceError.network()
 
     if (
       query?.lat !== undefined &&

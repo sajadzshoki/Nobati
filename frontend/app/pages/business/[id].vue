@@ -1,12 +1,54 @@
 <script setup lang="ts">
+import type { Review } from '~/types/review'
+
 /**
- * صفحهٔ جزئیات کسب‌وکار — تجربهٔ کامل اطلاعات + رزرو.
+ * صفحهٔ جزئیات کسب‌وکار — تجربهٔ کامل اطلاعات + رزرو + نظرات.
  */
 definePageMeta({ access: 'public', tabbar: false })
 
 const route = useRoute()
 const businessId = computed(() => route.params.id as string)
 const toast = useAppToast()
+const services = useServices()
+const { isAuthenticated } = useAuth()
+
+const reviews = ref<Review[]>([])
+const loadingReviews = ref(false)
+const newRating = ref<1 | 2 | 3 | 4 | 5>(5)
+const newComment = ref('')
+const submittingReview = ref(false)
+
+async function loadReviews() {
+  if (!businessId.value) return
+  loadingReviews.value = true
+  try {
+    reviews.value = await services.reviews.listForBusiness(businessId.value)
+  } catch {
+    reviews.value = []
+  } finally {
+    loadingReviews.value = false
+  }
+}
+
+async function submitReview() {
+  if (!businessId.value || newComment.value.trim().length < 3) {
+    toast.warning('متن نظر حداقل ۳ کاراکتر باشد.')
+    return
+  }
+  submittingReview.value = true
+  try {
+    await services.reviews.createForBusiness(businessId.value, {
+      rating: newRating.value,
+      comment: newComment.value.trim()
+    })
+    newComment.value = ''
+    toast.success('نظر شما ثبت شد و پس از تایید ناظر نمایش داده می‌شود.')
+  } catch (err) {
+    toast.error(toServiceError(err).message || 'خطا در ثبت نظر')
+  } finally {
+    submittingReview.value = false
+  }
+}
 
 const {
   business,
@@ -19,24 +61,26 @@ const {
   hasServices,
   hasEmployees,
   hasGallery,
-  load
+  load,
+  refreshDistance
 } = useBusinessDetails(businessId)
 
 const { trackView } = useRecentlyViewed()
 
-// عنوان صفحه
+// عنوان صفحه (قبل از await تا کانتکست Nuxt/Unhead حفظ شود)
 useHead({
   title: computed(() => business.value?.name ?? 'کسب‌وکار')
 })
 
-// بارگذاری داده‌ها
-await load()
-
 // ثبت مشاهده
 onMounted(() => {
   if (businessId.value) trackView(businessId.value)
+  void loadReviews()
+  void refreshDistance()
 })
 
+// بارگذاری داده‌ها
+await load()
 // انتقال به جریان رزرو
 function bookService(serviceId: string) {
   if (!business.value) return
@@ -206,11 +250,73 @@ async function share() {
         />
       </section>
 
-      <!-- خلاصهٔ امتیاز -->
-      <section v-if="business.rating.count > 0" class="mt-6">
+      <!-- امتیاز و نظرات -->
+      <section class="mt-6">
         <h2 class="t-section mb-3 text-foreground-strong">امتیاز و نظرات</h2>
-        <div class="rounded-xl border border-line bg-surface p-4">
+        <div v-if="business.rating.count > 0" class="mb-4 rounded-xl border border-line bg-surface p-4">
           <BusinessRatingSummary :rating="business.rating" />
+        </div>
+
+        <!-- فرم ثبت نظر برای کاربر واردشده -->
+        <div v-if="isAuthenticated" class="mb-4 rounded-xl border border-line bg-surface p-4">
+          <h3 class="t-body font-semibold text-foreground-strong">ثبت نظر شما</h3>
+          <div class="mt-2 flex items-center gap-1">
+            <button
+              v-for="star in ([1, 2, 3, 4, 5] as const)"
+              :key="star"
+              type="button"
+              class="rounded-lg p-1"
+              :aria-label="`امتیاز ${star}`"
+              @click="newRating = star"
+            >
+              <UIcon
+                name="i-lucide-star"
+                :class="['size-5', star <= newRating ? 'text-amber-500' : 'text-foreground-muted/40']"
+              />
+            </button>
+          </div>
+          <textarea
+            v-model="newComment"
+            rows="2"
+            placeholder="تجربهٔ خود را از این کسب‌وکار بنویسید..."
+            class="mt-2 w-full rounded-xl border border-line bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+          />
+          <WqButton
+            variant="secondary"
+            size="sm"
+            class="mt-2"
+            :loading="submittingReview"
+            @click="submitReview"
+          >
+            ارسال نظر
+          </WqButton>
+        </div>
+
+        <!-- فهرست نظرات تاییدشده -->
+        <div v-if="loadingReviews" class="flex flex-col gap-2">
+          <USkeleton class="h-16 w-full rounded-xl" />
+        </div>
+        <p v-else-if="reviews.length === 0" class="t-body-sm text-foreground-muted">
+          هنوز نظری تایید و ثبت نشده است.
+        </p>
+        <div v-else class="flex flex-col gap-3">
+          <div
+            v-for="rev in reviews"
+            :key="rev.id"
+            class="rounded-xl border border-line bg-surface p-3"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="t-body-sm font-semibold text-foreground-strong">
+                {{ rev.authorName || 'کاربر نوبتی' }}
+              </span>
+              <span class="text-xs font-medium text-amber-600">
+                ★ {{ toFaDigits(rev.rating) }}
+              </span>
+            </div>
+            <p class="t-body-sm mt-1 text-foreground-secondary">
+              {{ rev.comment || rev.text }}
+            </p>
+          </div>
         </div>
       </section>
     </div>

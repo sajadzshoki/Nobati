@@ -11,6 +11,10 @@ export interface Booking {
   id: EntityId
   customerId: EntityId
   businessId: EntityId
+  /** Embedded by API booking DTOs to avoid N+1 enrichment lookups on lists. */
+  businessName?: string
+  /** Embedded by API booking DTOs to avoid N+1 category lookups on lists. */
+  categoryName?: string
   serviceId: EntityId
   employeeId?: EntityId
   start: ISODateTime
@@ -33,6 +37,7 @@ export interface Booking {
   notes?: string
   cancelledBy?: BookingCancelledBy
   cancelReason?: string
+  cancelMinMinutesBeforeStart?: number | null
   createdAt: ISODateTime
   /**
    * وضعیت پرداخت آنلاین (فقط حالت api پر می‌کند؛ فیلد اضافه‌ای است که

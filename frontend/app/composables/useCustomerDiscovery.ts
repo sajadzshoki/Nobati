@@ -24,6 +24,7 @@ function useSectionState<T>(initial: T): SectionState<T> {
 
 export function useCustomerDiscovery() {
   const services = useServices()
+  const nuxtApp = tryUseNuxtApp()
 
   const categories = useSectionState<BusinessCategory[]>([])
   const featured = useSectionState<Business[]>([])
@@ -83,7 +84,11 @@ export function useCustomerDiscovery() {
     nearby.loading.value = true
     nearby.error.value = false
     try {
-      nearby.data.value = await services.businesses.listNearby({})
+      nearby.data.value = await (
+        nuxtApp
+          ? nuxtApp.runWithContext(() => services.businesses.listNearby({}))
+          : services.businesses.listNearby({})
+      )
     }
     catch {
       nearby.error.value = true

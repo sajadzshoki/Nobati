@@ -16,4 +16,6 @@ export class UnavailableNotificationService implements NotificationService {
   }
 
   async markRead(_id: string): Promise<void> {}
+
+  async markAllRead(): Promise<void> {}
 }

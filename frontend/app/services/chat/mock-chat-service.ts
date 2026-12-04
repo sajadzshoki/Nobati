@@ -5,8 +5,12 @@ import { MOCK_CONVERSATIONS, MOCK_MESSAGES } from '~/services/mocks/extras'
 import type { ChatService } from './chat-service'
 
 export class MockChatService implements ChatService {
+  private readonly sessionCookie = tryUseNuxtApp()
+    ? useCookie<AuthSession | null>('wq_session')
+    : null
+
   private get userId(): string | null {
-    return useCookie<AuthSession | null>('wq_session').value?.user.id ?? null
+    return this.sessionCookie?.value?.user.id ?? null
   }
 
   async listConversations(): Promise<ChatConversation[]> {

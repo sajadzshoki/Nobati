@@ -1,5 +1,6 @@
 import type { Banner, CreateBannerInput, UpdateBannerInput } from '~/types/banner'
 import type { EntityId } from '~/types/common'
+import type { BannerPlacement } from '~/types/wave6'
 import {
   createMockBanner,
   deleteMockBanner,
@@ -16,12 +17,15 @@ export class MockBannerService implements BannerService {
   private async assertAdmin(): Promise<void> {
     const session = await this.auth.getCurrentSession()
     if (!session) throw ServiceError.unauthorized()
-    if (!session.user.isSystemAdmin) {
+    const hasAdmin =
+      Boolean(session.user.isSystemAdmin)
+      || session.user.capabilities.some(c => c.kind === 'admin')
+    if (!hasAdmin) {
       throw ServiceError.forbidden('دسترسی ادمین سیستم برای این حساب فعال نیست.')
     }
   }
 
-  async listActive(): Promise<Banner[]> {
+  async listActive(_placement?: BannerPlacement): Promise<Banner[]> {
     await delay(100)
     return listMockBanners(true)
   }

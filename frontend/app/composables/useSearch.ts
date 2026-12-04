@@ -2,30 +2,31 @@ import type { Business, BusinessCategory } from '~/types/business'
 import type { EntityId } from '~/types/common'
 import { readDeviceCoords } from '~/utils/device-coords'
 
+const SEARCH_PER_PAGE = 20
+
 /**
- * اجرای جستجو: خواندن از سرویس + فیلتر/مرتب‌سازی محلی روی همان صفحه.
- *
- * state در `useSearchState` (URL-synced) و داده فقط از `services.businesses` —
- * صفحه نه `$fetch` می‌زند نه mock (§۱۸). خطا **پیام** است نه بولین: همان
- * `ServiceError` فارسی که بقیهٔ صفحه‌ها نشان می‌دهند (§۲۳).
+ * اجرای جستجو: خواندن صفحه‌بندی‌شده از سرویس با فیلتر/مرتب‌سازی سمت سرور +
+ * فاصلهٔ مکانی برای حالت‌های «نزدیک من» و «مرتب‌سازی نزدیک‌ترین».
  */
 export function useSearch() {
   const services = useServices()
+  const nuxtApp = tryUseNuxtApp()
   const { debouncedQuery, categoryId, sort, filters } = useSearchState()
 
   const results = ref<Business[]>([])
   const loading = ref(false)
+  const loadingMore = ref(false)
   const error = ref<string | null>(null)
   const total = ref(0)
-  const searched = ref(false) // آیا حداقل یک بار جستجو شده؟
+  const page = ref(1)
+  const searched = ref(false)
 
   const categories = ref<BusinessCategory[]>([])
   const categoriesLoading = ref(false)
 
-  // فاصله‌ها، برای فیلتر «نزدیک من»
+  // فاصله‌ها، برای فیلتر «نزدیک من» و مرتب‌سازی «نزدیک‌ترین»
   const distances = ref<Record<EntityId, number>>({})
 
-  /** بارگذاری دسته‌بندی‌ها (برای نمای اولیه) */
   async function loadCategories() {
     if (categories.value.length > 0) return
     categoriesLoading.value = true
@@ -33,55 +34,74 @@ export function useSearch() {
       categories.value = await services.businesses.listCategories()
     }
     catch {
-      // بی‌صدا: حداکثرش این است که چیپ‌های دسته غایب بمانند، نه کل جستجو
+      // بی‌صدا
     }
     finally {
       categoriesLoading.value = false
     }
   }
 
-  /** اجرای جستجو */
+  async function resolveDistancesIfNeeded(): Promise<void> {
+    if (!filters.value.nearbyOnly && sort.value !== 'nearest') return
+    const coords = await readDeviceCoords()
+    const nearbyQuery = coords ? { lat: coords.lat, lng: coords.lng } : {}
+    const nearbyList = await (
+      nuxtApp
+        ? nuxtApp.runWithContext(() => services.businesses.listNearby(nearbyQuery))
+        : services.businesses.listNearby(nearbyQuery)
+    )
+    const distMap: Record<EntityId, number> = {}
+    nearbyList.forEach((b) => { distMap[b.id] = b.distanceKm })
+    distances.value = distMap
+  }
+
+  function applyLocalPostProcessing(items: Business[]): Business[] {
+    let out = [...items]
+    if (filters.value.minRating !== null) {
+      out = out.filter(b => b.rating.average >= filters.value.minRating!)
+    }
+    if (filters.value.nearbyOnly) {
+      out = out.filter(b => distances.value[b.id] !== undefined)
+    }
+    if (sort.value === 'nearest') {
+      out.sort((a, b) => {
+        const distA = distances.value[a.id] ?? Infinity
+        const distB = distances.value[b.id] ?? Infinity
+        return distA - distB
+      })
+    }
+    else if (sort.value === 'rating') {
+      out.sort((a, b) => b.rating.average - a.rating.average)
+    }
+    else if (sort.value === 'popular') {
+      out.sort((a, b) => (b.rating.count * b.rating.average) - (a.rating.count * a.rating.average))
+    }
+    return out
+  }
+
   async function executeSearch() {
     loading.value = true
     error.value = null
     searched.value = true
+    page.value = 1
 
     try {
-      // ۱. نتایج از سرویس
       const query = debouncedQuery.value.trim()
-      // صفحهٔ اول با اندازهٔ بزرگ: جستجو هنوز «بی‌نهایت‌اسکرول» ندارد، ولی از
-      // همان اول صفحه‌بندی‌محور می‌خواند تا اتصال بک‌اند تغییر معماری نخواهد
-      // (`page`/`perPage` در قرارداد §۳۱).
-      const paginated = await services.businesses.list({
-        search: query || undefined,
-        categoryId: categoryId.value || undefined,
-        page: 1,
-        perPage: 50
-      })
+      const [paginated] = await Promise.all([
+        services.businesses.list({
+          search: query || undefined,
+          categoryId: categoryId.value || undefined,
+          minRating: filters.value.minRating ?? undefined,
+          sort: sort.value,
+          page: 1,
+          perPage: SEARCH_PER_PAGE
+        }),
+        resolveDistancesIfNeeded()
+      ])
 
-      let items: Business[] = [...paginated.items]
-
-      // ۲. اگر «نزدیک من» فعال است، فاصله‌ها خوانده می‌شود
-      if (filters.value.nearbyOnly) {
-        const coords = await readDeviceCoords()
-        const nearbyList = await services.businesses.listNearby(
-          coords ? { lat: coords.lat, lng: coords.lng } : {}
-        )
-        const distMap: Record<EntityId, number> = {}
-        nearbyList.forEach(b => { distMap[b.id] = b.distanceKm })
-        distances.value = distMap
-        // فقط کسب‌وکارهایی که فاصله دارند
-        items = items.filter(b => distMap[b.id] !== undefined)
-      }
-
-      // ۳. اعمال فیلترهای محلی
-      items = applyFilters(items)
-
-      // ۴. مرتب‌سازی
-      items = applySort(items)
-
-      results.value = items
-      total.value = items.length
+      const processed = applyLocalPostProcessing(paginated.items)
+      results.value = processed
+      total.value = filters.value.nearbyOnly ? processed.length : paginated.total
     }
     catch (err) {
       error.value = toServiceError(err).message || 'دریافت نتیجه‌ها ممکن نشد.'
@@ -93,72 +113,55 @@ export function useSearch() {
     }
   }
 
-  /** اعمال فیلترها روی نتایج همین صفحه */
-  function applyFilters(items: Business[]): Business[] {
-    let filtered = [...items]
-    const f = filters.value
-
-    // حداقل امتیاز
-    if (f.minRating !== null) {
-      filtered = filtered.filter(b => b.rating.average >= f.minRating!)
+  async function loadMore() {
+    if (loadingMore.value || !hasMore.value) return
+    loadingMore.value = true
+    try {
+      const nextPage = page.value + 1
+      const query = debouncedQuery.value.trim()
+      const paginated = await services.businesses.list({
+        search: query || undefined,
+        categoryId: categoryId.value || undefined,
+        minRating: filters.value.minRating ?? undefined,
+        sort: sort.value,
+        page: nextPage,
+        perPage: SEARCH_PER_PAGE
+      })
+      page.value = nextPage
+      const existingIds = new Set(results.value.map(r => r.id))
+      const appended = applyLocalPostProcessing(
+        paginated.items.filter(item => !existingIds.has(item.id))
+      )
+      results.value = applyLocalPostProcessing([...results.value, ...appended])
+      total.value = filters.value.nearbyOnly ? results.value.length : paginated.total
     }
-
-    // «نزدیک من»: فقط کسب‌وکارهایی که فاصله‌شان خوانده شده
-    if (f.nearbyOnly) {
-      filtered = filtered.filter(b => distances.value[b.id] !== undefined)
+    catch (err) {
+      error.value = toServiceError(err).message || 'دریافت بقیهٔ نتیجه‌ها ممکن نشد.'
     }
-
-    return filtered
+    finally {
+      loadingMore.value = false
+    }
   }
 
-  /** مرتب‌سازی نتایج (سمت کلاینت — بک‌اند `sort` ندارد، §۳۱) */
-  function applySort(items: Business[]): Business[] {
-    const sorted = [...items]
-
-    switch (sort.value) {
-      case 'rating':
-        sorted.sort((a, b) => b.rating.average - a.rating.average)
-        break
-      case 'popular':
-        sorted.sort((a, b) => (b.rating.count * b.rating.average) - (a.rating.count * a.rating.average))
-        break
-      case 'nearest':
-        sorted.sort((a, b) => {
-          const distA = distances.value[a.id] ?? Infinity
-          const distB = distances.value[b.id] ?? Infinity
-          return distA - distB
-        })
-        break
-      case 'relevance':
-      default:
-        // مرتب‌سازی پیش‌فرض — همان ترتیب service
-        break
-    }
-
-    return sorted
-  }
-
-  /** بررسی وجود نتیجه */
   const hasResults = computed(() => results.value.length > 0)
+  const hasMore = computed(() => !filters.value.nearbyOnly && results.value.length < total.value)
   const isInitial = computed(() => !searched.value && !loading.value)
 
   return {
-    // State
     results,
     loading,
+    loadingMore,
     error,
     total,
+    hasMore,
     searched,
     categories,
     categoriesLoading,
     distances,
-
-    // Computed
     hasResults,
     isInitial,
-
-    // Actions
     executeSearch,
+    loadMore,
     loadCategories
   }
 }

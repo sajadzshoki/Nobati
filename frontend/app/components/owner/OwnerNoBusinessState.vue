@@ -22,10 +22,13 @@ async function switchToCustomer(): Promise<void> {
   <AppEmptyState
     icon="i-lucide-store"
     title="هنوز کسب‌وکاری برای مدیریت ندارید"
-    description="حساب شما قابلیت مدیریت کسب‌وکار دارد، اما به هیچ کسب‌کاری متصل نیست. افزودن و ثبت کسب‌وکار در فاز بعدی نوبتی باز می‌شود."
+    description="می‌توانید همین حالا اولین کسب‌وکار خود را ثبت کنید یا به حالت مشتری برگردید."
   >
     <div class="mt-1 flex w-full flex-col items-stretch gap-2 sm:max-w-80">
-      <WqButton size="lg" block class="min-h-12" icon="i-lucide-user-round" to="/profile">
+      <WqButton size="lg" block class="min-h-12" icon="i-lucide-plus" to="/owner/businesses/new">
+        ثبت کسب‌وکار جدید
+      </WqButton>
+      <WqButton variant="secondary" size="lg" block class="min-h-12" icon="i-lucide-user-round" to="/profile">
         بررسی پروفایل و حساب
       </WqButton>
       <WqButton variant="tertiary" size="lg" block class="min-h-12" icon="i-lucide-compass" @click="switchToCustomer">

@@ -3,6 +3,7 @@ import type { Business } from '~/types/business'
 import type { EntityId } from '~/types/common'
 import type { AuthService } from '~/services/auth/auth-service'
 import { MOCK_BUSINESSES } from '~/services/mocks/businesses'
+import { resolveMockBusinesses } from '~/services/mocks/owner-business-state'
 import { requireMockSession } from '~/services/mocks/session'
 import { ServiceError } from '~/utils/errors'
 
@@ -24,7 +25,7 @@ export async function requireOwnerUserId(auth: AuthService): Promise<EntityId> {
 
 export async function resolveOwnedBusiness(auth: AuthService, businessId: EntityId): Promise<Business> {
   const userId = await requireOwnerUserId(auth)
-  const business = MOCK_BUSINESSES.find(b => b.id === businessId)
+  const business = resolveMockBusinesses(MOCK_BUSINESSES).find(b => b.id === businessId)
   if (!business) {
     throw ServiceError.notFound('چنین کسب‌وکاری در نوبتی ثبت نشده است.')
   }

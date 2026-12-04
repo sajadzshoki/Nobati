@@ -5,10 +5,12 @@ import { defineConfig } from '@adonisjs/cors'
  * CORS for Nuxt web + Capacitor (custom schemes / localhost bridges).
  * Origins come from env so production never mirrors `*`.
  */
-function parseOrigins(): boolean | string[] {
-  const raw = env.get('CORS_ORIGINS')
-  if (!raw || raw === '*') return true
-  return raw
+export function resolveCorsOrigin(raw: string | undefined, nodeEnv: string): boolean | string[] {
+  const trimmed = raw?.trim()
+  if (!trimmed || trimmed === '*') {
+    return nodeEnv === 'production' ? false : true
+  }
+  return trimmed
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
@@ -16,7 +18,7 @@ function parseOrigins(): boolean | string[] {
 
 const corsConfig = defineConfig({
   enabled: true,
-  origin: parseOrigins(),
+  origin: resolveCorsOrigin(env.get('CORS_ORIGINS'), env.get('NODE_ENV')),
   methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   headers: true,
   exposeHeaders: [],

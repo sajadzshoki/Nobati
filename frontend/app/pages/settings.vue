@@ -14,9 +14,31 @@ definePageMeta({ access: 'auth', tabbar: false })
 useHead({ title: 'تنظیمات' })
 
 const toast = useAppToast()
+const services = useServices()
+const { expireSession } = useAuth()
 const { options, preference, setPreference } = useThemePreference()
 const { count: savedCount } = useSavedBusinesses()
 const { confirmOpen, pending, request: askLogout, confirmLogout, cancel } = useLogout()
+
+const deleteOpen = ref(false)
+const deletePending = ref(false)
+
+async function confirmDeleteAccount(): Promise<void> {
+  deletePending.value = true
+  try {
+    await services.users.deleteAccount()
+    await expireSession()
+    deleteOpen.value = false
+    toast.success('حساب کاربری شما با موفقیت حذف و داده‌ها ناشناس شد.')
+    await navigateTo('/login')
+  }
+  catch (err) {
+    toast.error(toServiceError(err).message || 'امکان حذف حساب در این لحظه وجود ندارد.')
+  }
+  finally {
+    deletePending.value = false
+  }
+}
 
 function chooseTheme(value: ThemePreference): void {
   if (value === preference.value) return
@@ -68,8 +90,13 @@ function chooseTheme(value: ThemePreference): void {
         to="/notifications"
         icon="i-lucide-bell"
         title="اعلان‌ها"
-        subtitle="یادآوری نوبت و پاسخ کسب‌وکارها"
-        badge="به‌زودی"
+        subtitle="یادآوری نوبت، کمپین‌ها و پاسخ پشتیبانی"
+      />
+      <SettingsRow
+        to="/support"
+        icon="i-lucide-life-buoy"
+        title="پشتیبانی و تیکت‌ها"
+        subtitle="ارسال پیام و پیگیری پاسخ تیم پشتیبانی"
       />
       <SettingsRow
         to="/saved"
@@ -77,10 +104,6 @@ function chooseTheme(value: ThemePreference): void {
         title="کسب‌وکارهای نشان‌شده"
         :value="`${toFaDigits(savedCount)} مورد`"
       />
-      <template #footer>
-        اعلان‌ها در فاز مخصوص خودش ساخته می‌شود؛ تا آن زمان نوبت‌هایتان را در
-        تب «نوبت‌ها» دنبال کنید.
-      </template>
     </SettingsSection>
 
     <!-- ── حساب ── -->
@@ -95,6 +118,16 @@ function chooseTheme(value: ThemePreference): void {
         title="ورود با پیامک تأیید"
         subtitle="تغییر شمارهٔ موبایل به تأیید پیامکی نیاز دارد"
       />
+      <SettingsRow
+        to="/legal/terms"
+        icon="i-lucide-file-text"
+        title="قوانین و شرایط استفاده"
+      />
+      <SettingsRow
+        to="/legal/privacy"
+        icon="i-lucide-shield"
+        title="حریم خصوصی"
+      />
     </SettingsSection>
 
     <!-- ── عملیات حساس — جدا از ناوبری عادی ── -->
@@ -106,6 +139,14 @@ function chooseTheme(value: ThemePreference): void {
         destructive
         :chevron="false"
         @click="askLogout"
+      />
+      <SettingsRow
+        icon="i-lucide-trash-2"
+        title="حذف حساب کاربری"
+        subtitle="اطلاعات هویتی ناشناس و همهٔ نشست‌ها باطل می‌شوند"
+        destructive
+        :chevron="false"
+        @click="deleteOpen = true"
       />
     </SettingsSection>
 
@@ -121,6 +162,17 @@ function chooseTheme(value: ThemePreference): void {
       :loading="pending"
       @confirm="confirmLogout"
       @cancel="cancel"
+    />
+
+    <WqConfirm
+      v-model:open="deleteOpen"
+      title="حذف دائمی حساب کاربری؟"
+      description="اطلاعات هویتی شما برای همیشه ناشناس شده و همهٔ نشست‌ها باطل می‌شوند. این عملیات غیرقابل بازگشت است."
+      tone="destructive"
+      confirm-label="حذف حساب"
+      cancel-label="انصراف"
+      :loading="deletePending"
+      @confirm="confirmDeleteAccount"
     />
   </div>
 </template>

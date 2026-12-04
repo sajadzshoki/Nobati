@@ -1,24 +1,43 @@
 /**
  * گارد مرکزی مسیرها — meta-driven (app/types/page-meta.ts):
  *
- *   access: 'guest'      فقط مهمان‌ها (ورود/OTP)؛ کاربر واردشده → فرود حالت فعلی
+ *   /admin/login         ورود اختصاصی پنل مدیریت (مهمان یا غیرادمین مجاز؛ ادمین واردشده → /admin)
+ *   access: 'guest'      فقط مهمان‌ها (ورود/OTP اپ)؛ کاربر واردشده → فرود حالت فعلی
  *   access: 'auth'       فقط واردشده‌ها؛ مهمان → /login?redirect=…
- *   capability           نیازمند قابلیت business/employee؛
- *                        مهمان → /login، فاقد قابلیت → فرود حالت معتبر
+ *   capability           نیازمند قابلیت business/employee/admin؛
+ *                        مهمانِ مسیرهای ادمین → /admin/login، مهمانِ سایر مسیرها → /login
  *
- * قابلیت‌های کاربر فقط از session ما‌له گرفته می‌شود — نه مسیر مخفی‌شده در UI.
+ * قابلیت‌های کاربر فقط از session گرفته می‌شود — نه مسیر مخفی‌شده در UI.
  */
 export default defineNuxtRouteMiddleware((to) => {
-  const { user, isAuthenticated } = useAuth()
-  const { availableModes, currentMode } = useUserMode()
+  const { isAuthenticated, isSystemAdmin } = useAuth()
+  const { availableModes, currentMode, isAdmin } = useUserMode()
+
+  const effectiveAdmin = isAdmin.value || isSystemAdmin.value
+
+  // ── ورود اختصاصی پنل مدیریت سیستم ──
+  if (to.path === '/admin/login') {
+    if (isAuthenticated.value && effectiveAdmin) {
+      const target =
+        typeof to.query.redirect === 'string' && to.query.redirect.startsWith('/admin')
+          ? to.query.redirect
+          : '/admin'
+      return navigateTo(target)
+    }
+    return
+  }
 
   const access = to.meta.access ?? 'public'
   const capability = to.meta.capability
-  const requiresAdmin = to.meta.admin === true
+  const requiresAdmin = capability === 'admin' || to.meta.admin === true
+  const isAdminRoute = requiresAdmin || to.path === '/admin' || to.path.startsWith('/admin/')
 
-  // ── مهمان در مسیر احرازشده/قابلیتی/ادمین ──
+  // ── مهمان در مسیر احرازشده/قابلیتی ──
   if ((access === 'auth' || capability || requiresAdmin) && !isAuthenticated.value) {
-    return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+    return navigateTo({
+      path: isAdminRoute ? '/admin/login' : '/login',
+      query: { redirect: to.fullPath }
+    })
   }
 
   // ── کاربر واردشده روی مسیر مهمان ──
@@ -27,15 +46,20 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(target)
   }
 
-  // ── دسترسی ادمین سیستم ──
-  if (requiresAdmin && !user.value?.isSystemAdmin) {
-    if (import.meta.client) {
-      useAppToast().error('دسترسی پنل مدیریت برای حساب شما فعال نیست.')
+  // ── دسترسی قابلیتی پنل مدیریت ──
+  if (requiresAdmin) {
+    if (!effectiveAdmin) {
+      if (import.meta.client) {
+        useAppToast().error('این حساب دسترسی مدیر سیستم ندارد؛ با شماره مدیر وارد شوید.')
+      }
+      return navigateTo({
+        path: '/admin/login',
+        query: { redirect: to.fullPath }
+      })
     }
-    return navigateTo(MODE_LANDING[currentMode.value])
+    return
   }
 
-  // ── دسترسی قابلیتی ──
   if (capability && !availableModes.value.includes(capability)) {
     if (import.meta.client) {
       useAppToast().error('این بخش برای حساب شما فعال نیست.')

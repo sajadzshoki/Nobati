@@ -26,7 +26,12 @@ export function useAuth() {
 
   const user = computed<AppUser | null>(() => session.value?.user ?? null)
   const isAuthenticated = computed(() => !!session.value)
-  const isSystemAdmin = computed(() => Boolean(user.value?.isSystemAdmin))
+  const isSystemAdmin = computed(() =>
+    Boolean(
+      user.value?.isSystemAdmin
+      || user.value?.capabilities?.some(c => c.kind === 'admin')
+    )
+  )
   const capabilities = computed<UserCapability[]>(
     () => user.value?.capabilities ?? []
   )

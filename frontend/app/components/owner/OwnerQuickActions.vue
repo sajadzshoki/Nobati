@@ -19,6 +19,12 @@ interface QuickAction {
 
 const actions = computed<QuickAction[]>(() => [
   {
+    key: 'bookings',
+    label: 'نوبت‌ها',
+    icon: 'i-lucide-clipboard-list',
+    to: `/owner/business/${props.businessId}/bookings`
+  },
+  {
     key: 'manage',
     label: 'مدیریت کسب‌وکار',
     icon: 'i-lucide-settings-2',

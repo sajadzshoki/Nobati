@@ -20,6 +20,8 @@ export class ApiBusinessService implements BusinessService {
       query: {
         search: query.search,
         categoryId: query.categoryId,
+        ...(query.minRating !== undefined && query.minRating !== null ? { minRating: query.minRating } : {}),
+        ...(query.sort && query.sort !== 'relevance' ? { sort: query.sort } : {}),
         page: query.page,
         perPage: query.perPage
       }

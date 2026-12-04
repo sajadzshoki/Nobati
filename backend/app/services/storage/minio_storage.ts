@@ -88,11 +88,19 @@ export class MinioObjectStorage implements ObjectStorage {
   }
 
   private async ensureBucket(): Promise<void> {
-    this.ensureBucketPromise ??= this.client.bucketExists(this.bucket).then(async (exists) => {
-      if (!exists) {
-        await this.client.makeBucket(this.bucket)
-      }
-    })
+    if (!this.ensureBucketPromise) {
+      this.ensureBucketPromise = this.client
+        .bucketExists(this.bucket)
+        .then(async (exists) => {
+          if (!exists) {
+            await this.client.makeBucket(this.bucket)
+          }
+        })
+        .catch((err) => {
+          this.ensureBucketPromise = null
+          throw err
+        })
+    }
     return this.ensureBucketPromise
   }
 }

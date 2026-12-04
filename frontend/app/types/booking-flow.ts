@@ -66,6 +66,7 @@ export interface CreateBookingRequest {
   end: ISODateTime
   price: Toman
   notes?: string
+  discountCode?: string
 }
 
 /**

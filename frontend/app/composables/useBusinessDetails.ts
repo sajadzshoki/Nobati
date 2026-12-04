@@ -9,6 +9,7 @@ import { readDeviceCoords } from '~/utils/device-coords'
  */
 export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
   const services = useServices()
+  const nuxtApp = tryUseNuxtApp()
 
   const id = computed(() => typeof businessId === 'string' ? businessId : businessId.value)
 
@@ -29,13 +30,16 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
 
     try {
       // بارگذاری موازی (مختصات دستگاه پس از مانت در کلاینت بررسی می‌شود تا SSR/هیدریشن مسدود نشود)
-      const [biz, categories, svcs, emps, nearbyList] = await Promise.all([
+      const fetchAll = () => Promise.all([
         services.businesses.getById(id.value),
         services.businesses.listCategories(),
         services.businesses.listServices(id.value),
         services.businesses.listEmployees(id.value),
         services.businesses.listNearby({})
       ])
+      const [biz, categories, svcs, emps, nearbyList] = await (
+        nuxtApp ? nuxtApp.runWithContext(fetchAll) : fetchAll()
+      )
 
       business.value = biz
       if (biz) {

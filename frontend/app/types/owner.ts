@@ -1,5 +1,5 @@
-import type { BookingStatus } from '~/types/booking'
-import type { Business, BusinessCategory } from '~/types/business'
+import type { BookingCancelledBy, BookingStatus } from '~/types/booking'
+import type { Business, BusinessCategory, BusinessPaymentMode } from '~/types/business'
 
 /**
  * مدل «فضای کاری صاحب کسب‌وکار» (فاز ۸).
@@ -34,15 +34,56 @@ export interface OwnedBusiness {
 /** نوبت آن‌طور که مدیر به آن نگاه می‌کند (نام‌ها حل‌شده، قابل‌مصرف در UI). */
 export interface OwnerBookingItem {
   id: EntityId
+  businessId?: EntityId
+  customerId?: EntityId
+  serviceId?: EntityId
+  employeeId?: EntityId | null
   start: ISODateTime
   end: ISODateTime
   status: BookingStatus
+  paymentStatus?: string
   customerName: string
+  customerPhone?: string | null
   serviceName: string
   /** null = هنوز به کارمندی تخصیص نیافته — خودش یک پیام مفید برای مدیر است */
   employeeName: string | null
   price: Toman
   notes?: string
+  cancelledBy?: BookingCancelledBy | string
+  cancelReason?: string
+  createdAt?: ISODateTime
+}
+
+export interface OwnerBookingFilter {
+  status?: BookingStatus | 'all'
+  date?: string
+  employeeId?: EntityId
+  q?: string
+  page?: number
+  perPage?: number
+}
+
+export interface CreateBusinessInput {
+  name: string
+  categoryId: EntityId
+  description?: string
+  city?: string
+  district?: string
+  phone?: string
+}
+
+export interface UpdateBusinessInput {
+  name?: string
+  categoryId?: EntityId
+  description?: string
+  city?: string
+  district?: string
+  street?: string | null
+  phone?: string | null
+  cancelMinMinutesBeforeStart?: number | null
+  concurrentCapacity?: number
+  paymentMode?: BusinessPaymentMode
+  timezone?: string
 }
 
 /** دادهٔ آمادهٔ رندر داشبورد — یکی‌شده تا صفحه فقط «نمایش» دهد. */

@@ -4,16 +4,24 @@
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const SDK = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
-const ADB = path.join(SDK, 'platform-tools', 'adb.exe')
-const HOST_API = 'http://127.0.0.1:3333'
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
+const FRONTEND_ROOT = path.resolve(SCRIPT_DIR, '..')
+const DEFAULT_SDK = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk')
+  : path.join(os.homedir(), 'Android', 'Sdk')
+const SDK = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || DEFAULT_SDK
+const ADB_BIN = process.platform === 'win32' ? 'adb.exe' : 'adb'
+const ADB = process.env.ADB_PATH || (SDK ? path.join(SDK, 'platform-tools', ADB_BIN) : ADB_BIN)
+const HOST_API = process.env.HOST_API || 'http://127.0.0.1:3333'
 const OTP = process.env.FAKE_OTP_CODE || '1234'
 const PHONE = '09129998888'
 const PKG = 'app.nobati.mobile'
-const DUMP = path.join('D:', 'dev', 'nobati', 'android-ui-run.xml')
-const REPORT = path.join('D:', 'dev', 'nobati', 'android-run-report.json')
+const DUMP = process.env.ANDROID_UI_DUMP || path.join(os.tmpdir(), 'nobati-android-ui-run.xml')
+const REPORT = process.env.ANDROID_REPORT_PATH || path.join(os.tmpdir(), 'nobati-android-run-report.json')
 
 /** @type {{ name: string, ok: boolean, via: string, evidence: string }[]} */
 const results = []
@@ -30,9 +38,7 @@ function adb(...args) {
 }
 
 function sleep(ms) {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', `Start-Sleep -Milliseconds ${ms}`], {
-    stdio: 'ignore',
-  })
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
 function dumpUi() {
@@ -711,11 +717,11 @@ else {
 
 // ——— 5) Debug-only cleartext evidence (static check) ———
 {
-  const mainManifest = fs.readFileSync('D:/dev/nobati/android/app/src/main/AndroidManifest.xml', 'utf8')
-  const debugManifest = fs.readFileSync('D:/dev/nobati/android/app/src/debug/AndroidManifest.xml', 'utf8')
-  const mainNsc = fs.readFileSync('D:/dev/nobati/android/app/src/main/res/xml/network_security_config.xml', 'utf8')
-  const debugNsc = fs.readFileSync('D:/dev/nobati/android/app/src/debug/res/xml/network_security_config.xml', 'utf8')
-  const capCfg = fs.readFileSync('D:/dev/nobati/capacitor.config.ts', 'utf8')
+  const mainManifest = fs.readFileSync(path.join(FRONTEND_ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8')
+  const debugManifest = fs.readFileSync(path.join(FRONTEND_ROOT, 'android/app/src/debug/AndroidManifest.xml'), 'utf8')
+  const mainNsc = fs.readFileSync(path.join(FRONTEND_ROOT, 'android/app/src/main/res/xml/network_security_config.xml'), 'utf8')
+  const debugNsc = fs.readFileSync(path.join(FRONTEND_ROOT, 'android/app/src/debug/res/xml/network_security_config.xml'), 'utf8')
+  const capCfg = fs.readFileSync(path.join(FRONTEND_ROOT, 'capacitor.config.ts'), 'utf8')
   const mainSecure = /usesCleartextTraffic="false"/.test(mainManifest)
     && /cleartextTrafficPermitted="false"/.test(mainNsc)
     && !/10\.0\.2\.2/.test(mainNsc)

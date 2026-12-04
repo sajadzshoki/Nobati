@@ -28,17 +28,22 @@ const {
 const {
   results,
   loading: searchLoading,
+  loadingMore,
   error: searchError,
   total,
+  hasMore,
   searched,
   categories,
   loadCategories,
-  executeSearch
+  executeSearch,
+  loadMore
 } = useSearch()
+
+const services = useServices()
 
 const { data: popularBusinesses } = await useAsyncData(
   'search:popular',
-  () => useServices().businesses.listPopular()
+  () => services.businesses.listPopular()
 )
 
 // Initialize
@@ -260,6 +265,15 @@ const activeFilterChips = computed(() => {
           :business="biz"
           :category="getCategoryForBiz(biz.categoryId)"
         />
+        <WqButton
+          v-if="hasMore"
+          variant="secondary"
+          block
+          :loading="loadingMore"
+          @click="loadMore()"
+        >
+          نمایش موارد بیشتر
+        </WqButton>
       </div>
     </div>
 
