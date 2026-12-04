@@ -20,17 +20,22 @@ const {
   popular,
   nearby,
   loadAll,
+  refreshNearbyWithCoords,
   retrySection
 } = useCustomerDiscovery()
 
 const { items: recentlyViewed, loading: recentLoading, hasHistory, refresh: refreshRecent } = useRecentlyViewed()
+const route = useRoute()
 
-// بارگذاری اولیه
+// بارگذاری اولیه بدون مسدودکردن هیدریشن روی مختصات GPS
 await loadAll()
 await refreshRecent()
 
+onMounted(() => {
+  void refreshNearbyWithCoords()
+})
+
 // بازیابی هنگام بازگشت به صفحه
-const route = useRoute()
 watch(() => route.path, async (newPath) => {
   if (newPath === '/') {
     await refreshRecent()

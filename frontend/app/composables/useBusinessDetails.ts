@@ -2,6 +2,7 @@ import type { Business, BusinessCategory } from '~/types/business'
 import type { EntityId } from '~/types/common'
 import type { BookableEmployee } from '~/types/employee'
 import type { BookableService } from '~/types/service'
+import { readDeviceCoords } from '~/utils/device-coords'
 
 /**
  * مدیریت داده‌های صفحهٔ جزئیات کسب‌وکار.
@@ -27,15 +28,13 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     error.value = false
 
     try {
-      const { readDeviceCoords } = await import('~/utils/device-coords')
-      const coords = await readDeviceCoords()
-      // بارگذاری موازی
+      // بارگذاری موازی (مختصات دستگاه پس از مانت در کلاینت بررسی می‌شود تا SSR/هیدریشن مسدود نشود)
       const [biz, categories, svcs, emps, nearbyList] = await Promise.all([
         services.businesses.getById(id.value),
         services.businesses.listCategories(),
         services.businesses.listServices(id.value),
         services.businesses.listEmployees(id.value),
-        services.businesses.listNearby(coords ? { lat: coords.lat, lng: coords.lng } : {})
+        services.businesses.listNearby({})
       ])
 
       business.value = biz
@@ -53,6 +52,23 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     }
     finally {
       loading.value = false
+    }
+  }
+
+  async function refreshDistance() {
+    if (!import.meta.client || !business.value) return
+    const coords = await readDeviceCoords()
+    if (!coords) return
+    try {
+      const nearbyList = await services.businesses.listNearby({
+        lat: coords.lat,
+        lng: coords.lng
+      })
+      const nearbyItem = nearbyList.find(n => n.id === business.value?.id)
+      distance.value = nearbyItem?.distanceKm ?? distance.value
+    }
+    catch {
+      // فاصلهٔ اولیه حفظ می‌شود
     }
   }
 
@@ -75,6 +91,7 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     hasServices,
     hasEmployees,
     hasGallery,
-    load
+    load,
+    refreshDistance
   }
 }

@@ -26,6 +26,16 @@ export const THEME_OPTIONS: ThemeOption[] = [
 
 const STORAGE_KEY = 'wq-color-mode'
 
+interface NuxtColorModeHelper {
+  preference: string
+  value: string
+}
+
+function getColorModeHelper(): NuxtColorModeHelper | undefined {
+  if (!import.meta.client) return undefined
+  return (window as Window & { __NUXT_COLOR_MODE__?: NuxtColorModeHelper }).__NUXT_COLOR_MODE__
+}
+
 export function useThemePreference() {
   const colorMode = useColorMode()
   const optimistic = useState<ThemePreference | null>('wq:theme-optimistic', () => null)
@@ -77,10 +87,16 @@ export function useThemePreference() {
    */
   function setPreference(next: ThemePreference): boolean {
     optimistic.value = next
+    colorMode.unknown = false
     colorMode.preference = next
     applyDomClass(next)
 
     if (import.meta.client) {
+      const helper = getColorModeHelper()
+      if (helper) {
+        helper.preference = next
+        helper.value = next
+      }
       try {
         window.localStorage.setItem(STORAGE_KEY, next)
       }
@@ -99,13 +115,33 @@ export function useThemePreference() {
   const resolvedLabel = computed(() => (isDark.value ? 'تیره' : 'روشن'))
   const label = computed(() => currentOption.value.label)
 
-  // پاک‌سازی مقدار قدیمی 'system' اگر از قبل در localStorage مانده باشد
   if (import.meta.client) {
     onMounted(() => {
-      if (colorMode.preference !== 'light' && colorMode.preference !== 'dark') {
-        setPreference(colorMode.value === 'dark' ? 'dark' : 'light')
+      const helper = getColorModeHelper()
+      if (helper && colorMode.unknown && !optimistic.value) {
+        const synced: ThemePreference = helper.value === 'dark' ? 'dark' : 'light'
+        if (helper.preference !== 'light' && helper.preference !== 'dark') {
+          setPreference(synced)
+        }
+        else {
+          colorMode.unknown = false
+          colorMode.preference = synced
+          applyDomClass(synced)
+        }
+      }
+      else if (colorMode.preference !== 'light' && colorMode.preference !== 'dark') {
+        setPreference(resolved.value)
       }
     })
+
+    watch(
+      () => colorMode.preference,
+      (pref) => {
+        if (pref !== 'light' && pref !== 'dark') {
+          setPreference(resolved.value)
+        }
+      }
+    )
   }
 
   return {

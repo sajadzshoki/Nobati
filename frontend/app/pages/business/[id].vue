@@ -24,17 +24,17 @@ const {
 
 const { trackView } = useRecentlyViewed()
 
+// عنوان صفحه
+useHead({
+  title: computed(() => business.value?.name ?? 'کسب‌وکار')
+})
+
 // بارگذاری داده‌ها
 await load()
 
 // ثبت مشاهده
 onMounted(() => {
   if (businessId.value) trackView(businessId.value)
-})
-
-// عنوان صفحه
-useHead({
-  title: computed(() => business.value?.name ?? 'کسب‌وکار')
 })
 
 // انتقال به جریان رزرو

@@ -1,4 +1,5 @@
 import type { Business, BusinessCategory, BusinessWithDistance } from '~/types/business'
+import { readDeviceCoords } from '~/utils/device-coords'
 
 /**
  * composable اصلی صفحهٔ خانهٔ مشتری — تمام بخش‌های کشف را یک‌جا مدیریت می‌کند.
@@ -79,17 +80,29 @@ export function useCustomerDiscovery() {
     nearby.loading.value = true
     nearby.error.value = false
     try {
-      const { readDeviceCoords } = await import('~/utils/device-coords')
-      const coords = await readDeviceCoords()
-      nearby.data.value = await services.businesses.listNearby(
-        coords ? { lat: coords.lat, lng: coords.lng } : {}
-      )
+      nearby.data.value = await services.businesses.listNearby({})
     }
     catch {
       nearby.error.value = true
     }
     finally {
       nearby.loading.value = false
+    }
+  }
+
+  /** به‌روزرسانی فاصلهٔ «نزدیک شما» با مختصات مرورگر بدون مسدودکردن هیدریشن. */
+  async function refreshNearbyWithCoords() {
+    if (!import.meta.client) return
+    const coords = await readDeviceCoords()
+    if (!coords) return
+    try {
+      nearby.data.value = await services.businesses.listNearby({
+        lat: coords.lat,
+        lng: coords.lng
+      })
+    }
+    catch {
+      // نتیجهٔ اولیهٔ بدون مختصات حفظ می‌شود
     }
   }
 
@@ -128,6 +141,7 @@ export function useCustomerDiscovery() {
     nearby,
     isInitialLoading,
     loadAll,
+    refreshNearbyWithCoords,
     retrySection
   }
 }
