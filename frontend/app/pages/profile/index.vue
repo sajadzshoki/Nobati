@@ -15,7 +15,9 @@ definePageMeta({ access: 'auth' })
 useHead({ title: 'پروفایل' })
 
 const { profile, initializing, error, load } = useUserProfile()
+const { isSystemAdmin } = useAuth()
 const { availableModes, currentMode, canSwitchMode, modeContextLabel, isAdmin } = useUserMode()
+const hasAdminAccess = computed(() => isAdmin.value || isSystemAdmin.value)
 const { count: savedCount } = useSavedBusinesses()
 const { confirmOpen, pending: logoutPending, request: askLogout, confirmLogout, cancel } = useLogout()
 const { label: themeLabel } = useThemePreference()
@@ -115,11 +117,18 @@ const modeLabel = computed(() => {
           @click="modeSwitcherOpen = true"
         />
         <SettingsRow
-          v-if="isAdmin"
+          v-if="hasAdminAccess"
           to="/admin"
           icon="i-lucide-shield"
           title="پنل مدیریت سیستم"
           subtitle="مدیریت کاربران، کسب‌وکارها، نوبت‌ها و استردادها"
+        />
+        <SettingsRow
+          v-if="hasAdminAccess"
+          to="/admin/banners"
+          icon="i-lucide-images"
+          title="مدیریت بنرهای صفحهٔ خانه"
+          subtitle="افزودن و ویرایش بنرهای کاروسل"
         />
         <template #footer>
           فهرست نشان‌شده‌های شما: {{ toFaDigits(savedCount) }} کسب‌وکار — از تب

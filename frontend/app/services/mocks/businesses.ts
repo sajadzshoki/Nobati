@@ -32,7 +32,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'سالن زیبایی نارنج با بیش از ده سال تجربه در خدمات تخصصی مو، پوست و میکاپ، در محلهٔ سعادت‌آباد تهران آمادهٔ پذیرش شماست. ما با استفاده از محصولات مرغوب و تکنیک‌های روز دنیا، تلاش می‌کنیم بهترین تجربهٔ زیبایی را برای شما فراهم کنیم. تیم حرفه‌ای ما در زمینهٔ رنگ و لایت، کراتینه، میکاپ عروس و مراقبت‌های پوست فعالیت می‌کند.',
     phone: '02122083145',
-    address: { city: 'تهران', district: 'سعادت‌آباد', street: 'بلوار دریا، نبش خیابان مطهری' },
+    address: {
+      city: 'تهران',
+      district: 'سعادت‌آباد',
+      street: 'بلوار دریا، نبش خیابان مطهری',
+      geo: { lat: 35.7788, lng: 51.3755 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -55,7 +60,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'کلینیک دندانپزشکی پارس با کادر متخصص در زمینه‌های ایمپلنت، ارتودنسی و زیبایی لبخند، خدمات ویزیت و درمان را با نوبت‌دهی آنلاین ارائه می‌کند. تجهیزات مدرن و محیطی بهداشتی در انتظار شماست. ما با بیش از ۱۵ سال سابقه، خدمات دندانپزشکی عمومی و تخصصی را با بالاترین کیفیت ارائه می‌دهیم.',
     phone: '02188650210',
-    address: { city: 'تهران', district: 'ونک', street: 'میدان ونک، برج گلدیس، طبقهٔ ۴' },
+    address: {
+      city: 'تهران',
+      district: 'ونک',
+      street: 'میدان ونک، برج گلدیس، طبقهٔ ۴',
+      geo: { lat: 35.7575, lng: 51.4095 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -77,7 +87,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'باشگاه انرژی با دستگاه‌های به‌روز قدرتی و هوازی، کلاس‌های کراس‌فیت و مربیان رسمی فدراسیون. امکان رزرو جلسهٔ مشاورهٔ بدن‌سازی و برنامهٔ تمرینی اختصاصی. محیطی حرفه‌ای و دوستانه برای همهٔ سطوح آمادگی جسمانی.',
     phone: '02166742018',
-    address: { city: 'تهران', district: 'سعادت‌آباد', street: 'خیابان علامه شمالی، پلاک ۲۷' },
+    address: {
+      city: 'تهران',
+      district: 'سعادت‌آباد',
+      street: 'خیابان علامه شمالی، پلاک ۲۷',
+      geo: { lat: 35.7832, lng: 51.3788 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -100,7 +115,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'تعمیرگاه تخصصی شوکا؛ تشخیص عیب با دیاگ، تعمیرات برق و مکانیک خودروهای داخلی و وارداتی. نوبت سرویس دوره‌ای و تعویض روغن را آنلاین رزرو کنید. با بیش از ۲۰ سال تجربه در تعمیرات خودرو.',
     phone: '02133907044',
-    address: { city: 'تهران', district: 'صادقیه', street: 'بلوار اشرفی اصفهانی، خیابان صدوقی' },
+    address: {
+      city: 'تهران',
+      district: 'صادقیه',
+      street: 'بلوار اشرفی اصفهانی، خیابان صدوقی',
+      geo: { lat: 35.7245, lng: 51.3352 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1625047509248-ec889cbff17f?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -121,7 +141,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'آموزشگاه زبان رویش، برگزارکنندهٔ دوره‌های آیلتس، مکالمهٔ انگلیسی و آلمانی با اساتید مجرب. جلسهٔ تعیین سطح رایگان را به‌صورت آنلاین رزرو کنید. کلاس‌ها به‌صورت خصوصی و نیمه‌خصوصی برگزار می‌شود.',
     phone: '02188774156',
-    address: { city: 'تهران', district: 'فاطمی', street: 'خیابان فاطمی، روبه‌روی دانشگاه تهران' },
+    address: {
+      city: 'تهران',
+      district: 'فاطمی',
+      street: 'خیابان فاطمی، روبه‌روی دانشگاه تهران',
+      geo: { lat: 35.7165, lng: 51.3948 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -142,7 +167,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'استودیو نورا؛ عکاسی پرتره، مدلینگ و عروس با نورپردازی حرفه‌ای. رزرو سانس‌های استودیو و پکیج‌های عکاسی خانوادگی به‌صورت آنلاین. با بیش از ۸ سال تجربه در عکاسی حرفه‌ای.',
     phone: '02144330851',
-    address: { city: 'تهران', district: 'نارمک', street: 'میدان هنگام، خیابان فرجام' },
+    address: {
+      city: 'تهران',
+      district: 'نارمک',
+      street: 'میدان هنگام، خیابان فرجام',
+      geo: { lat: 35.7368, lng: 51.4945 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1554048612-b6a482bc67e5?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -164,7 +194,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'مرکز مشاوره آرامش؛ مشاوره فردی، خانوادگی و زوج‌درمانی با روانشناسان مجرب. وقت مشاوره حضوری و آنلاین را آنلاین رزرو کنید. رویکرد ما مبتنی بر روش‌های علمی و به‌روز روانشناسی است.',
     phone: '02188993344',
-    address: { city: 'تهران', district: 'یوسف‌آباد', street: 'خیابان اسدآبادی، پلاک ۵۴' },
+    address: {
+      city: 'تهران',
+      district: 'یوسف‌آباد',
+      street: 'خیابان اسدآبادی، پلاک ۵۴',
+      geo: { lat: 35.7362, lng: 51.4084 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -185,7 +220,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'خدمات نظافت منزل، محل کار و مشاعات با نیروهای مجرب و بیمه‌شده. رزرو آنلاین نوبت نظافت ساعتی و دوره‌ای. استفاده از مواد شویندهٔ مرغوب و تجهیزات حرفه‌ای.',
     phone: '02155443322',
-    address: { city: 'تهران', district: 'پونک', street: 'میدان پونک، خیابان عدل' },
+    address: {
+      city: 'تهران',
+      district: 'پونک',
+      street: 'میدان پونک، خیابان عدل',
+      geo: { lat: 35.7634, lng: 51.3348 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -206,7 +246,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'کلینیک دامپزشکی پتلند؛ واکسیناسیون، چکاپ، grooming و جراحی حیوانات خانگی. نوبت‌دهی آنلاین برای سگ، گربه و پرندگان. تیمی از دامپزشکان متخصص با تجربه.',
     phone: '02144778899',
-    address: { city: 'تهران', district: 'ونک', street: 'خیابان ونک، نبش کوچهٔ نیلوفر' },
+    address: {
+      city: 'تهران',
+      district: 'ونک',
+      street: 'خیابان ونک، نبش کوچهٔ نیلوفر',
+      geo: { lat: 35.7549, lng: 51.4062 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -227,7 +272,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'آرایشگاه مردانه جنتلمن؛ اصلاح مو و ریش، پاکسازی پوست و خدمات VIP با رزرو آنلاین نوبت. محیطی لوکس و حرفه‌ای برای آقایان. استفاده از محصولات اصل و درجه یک.',
     phone: '02177665544',
-    address: { city: 'تهران', district: 'تجریش', street: 'میدان تجریش، بازار تجریش، پلاک ۱۲' },
+    address: {
+      city: 'تهران',
+      district: 'تجریش',
+      street: 'میدان تجریش، بازار تجریش، پلاک ۱۲',
+      geo: { lat: 35.8058, lng: 51.4289 }
+    },
     coverImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800&h=500&fit=crop',
     logoUrl: null,
     gallery: [
@@ -251,7 +301,12 @@ export const MOCK_BUSINESSES: Business[] = [
     description:
       'آرایشگاه زنانه آینه در یوسف‌آباد؛ اصلاح مو، رنگ و مش، شینیون و بستهٔ عروسی. تازه به نوبتی پیوسته و در حال تکمیل خدمات و ساعت کاری است.',
     phone: '02155667788',
-    address: { city: 'تهران', district: 'یوسف‌آباد', street: 'خیابان فرشته، پلاک ۹' },
+    address: {
+      city: 'تهران',
+      district: 'یوسف‌آباد',
+      street: 'خیابان فرشته، پلاک ۹',
+      geo: { lat: 35.7412, lng: 51.4102 }
+    },
     coverImageUrl: null,
     logoUrl: null,
     gallery: [],

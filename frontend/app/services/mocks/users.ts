@@ -107,6 +107,7 @@ export const DEV_USERS: Record<string, AppUser> = {
       { kind: 'employee', businessId: 'biz_pars', employeeId: 'emp_sara_pars' },
       { kind: 'admin', role: 'super_admin' }
     ],
+    isSystemAdmin: true,
     createdAt: '2025-11-02T08:30:00.000Z'
   }
 }
@@ -117,6 +118,7 @@ function applyAdminRoleOverride(user: AppUser): AppUser {
   const baseCaps = user.capabilities.filter((c): c is Exclude<UserCapability, { kind: 'admin' }> => c.kind !== 'admin')
   return {
     ...user,
+    isSystemAdmin: Boolean(override),
     capabilities: override ? [...baseCaps, { kind: 'admin', role: override }] : baseCaps
   }
 }

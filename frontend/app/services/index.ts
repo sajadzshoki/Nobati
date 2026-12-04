@@ -171,6 +171,6 @@ export function createServices(): AppServices {
     admin: new MockAdminService(auth),
     support: new MockSupportService(),
     discounts: new MockDiscountService(),
-    banners: new MockBannerService()
+    banners: new MockBannerService(auth)
   }
 }

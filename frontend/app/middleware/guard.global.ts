@@ -10,12 +10,14 @@
  * قابلیت‌های کاربر فقط از session گرفته می‌شود — نه مسیر مخفی‌شده در UI.
  */
 export default defineNuxtRouteMiddleware((to) => {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isSystemAdmin } = useAuth()
   const { availableModes, currentMode, isAdmin } = useUserMode()
+
+  const effectiveAdmin = isAdmin.value || isSystemAdmin.value
 
   // ── ورود اختصاصی پنل مدیریت سیستم ──
   if (to.path === '/admin/login') {
-    if (isAuthenticated.value && isAdmin.value) {
+    if (isAuthenticated.value && effectiveAdmin) {
       const target =
         typeof to.query.redirect === 'string' && to.query.redirect.startsWith('/admin')
           ? to.query.redirect
@@ -27,10 +29,11 @@ export default defineNuxtRouteMiddleware((to) => {
 
   const access = to.meta.access ?? 'public'
   const capability = to.meta.capability
-  const isAdminRoute = capability === 'admin' || to.path === '/admin' || to.path.startsWith('/admin/')
+  const requiresAdmin = capability === 'admin' || to.meta.admin === true
+  const isAdminRoute = requiresAdmin || to.path === '/admin' || to.path.startsWith('/admin/')
 
   // ── مهمان در مسیر احرازشده/قابلیتی ──
-  if ((access === 'auth' || capability) && !isAuthenticated.value) {
+  if ((access === 'auth' || capability || requiresAdmin) && !isAuthenticated.value) {
     return navigateTo({
       path: isAdminRoute ? '/admin/login' : '/login',
       query: { redirect: to.fullPath }
@@ -44,8 +47,8 @@ export default defineNuxtRouteMiddleware((to) => {
   }
 
   // ── دسترسی قابلیتی پنل مدیریت ──
-  if (capability === 'admin') {
-    if (!isAdmin.value) {
+  if (requiresAdmin) {
+    if (!effectiveAdmin) {
       if (import.meta.client) {
         useAppToast().error('این حساب دسترسی مدیر سیستم ندارد؛ با شماره مدیر وارد شوید.')
       }

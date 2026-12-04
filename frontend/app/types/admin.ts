@@ -417,12 +417,16 @@ export interface AdminSupportTicketItem {
 
 export interface AdminBannerItem {
   id: EntityId
-  title: string
+  title?: string | null
   subtitle: string | null
+  image?: string
   imageUrl: string | null
+  link?: string | null
   linkUrl: string | null
   placement: 'home_top' | 'home_mid' | 'search'
-  sortOrder: number
+  order?: number | null
+  sortOrder: number | null
+  active?: boolean
   isActive: boolean
   createdAt: ISODateTime
 }

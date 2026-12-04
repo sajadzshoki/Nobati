@@ -24,8 +24,10 @@ const props = withDefaults(
     mode?: 'toggle' | 'remove'
     /** اگر صفحه خودش پیام می‌دهد */
     silent?: boolean
+    /** اندازهٔ فشرده برای کارت‌های کاروسل (هدف لمسی ۴۰px همچنان حفظ می‌شود) */
+    compact?: boolean
   }>(),
-  { business: null, withLabel: false, mode: 'toggle', silent: false }
+  { business: null, withLabel: false, mode: 'toggle', silent: false, compact: false }
 )
 
 const emit = defineEmits<{ changed: [saved: boolean] }>()
@@ -95,9 +97,9 @@ async function onClick(event: MouseEvent): Promise<void> {
 <template>
   <button
     type="button"
-    class="pressable inline-flex shrink-0 items-center justify-center rounded-full border"
+    class="pressable relative inline-flex shrink-0 items-center justify-center rounded-full border transition-colors"
     :class="[
-      withLabel ? 'h-10 gap-1.5 px-3' : 'size-10',
+      withLabel ? 'h-10 gap-1.5 px-3' : compact ? 'size-8 before:absolute before:-inset-1 before:content-[\'\']' : 'size-10',
       saved
         ? 'border-primary-border bg-primary-soft text-primary'
         : 'border-line bg-surface text-foreground-secondary hover:border-line-strong hover:text-foreground',
@@ -116,10 +118,11 @@ async function onClick(event: MouseEvent): Promise<void> {
     <UIcon
       v-if="busy"
       name="i-lucide-loader-circle"
-      class="size-5 animate-spin"
+      class="animate-spin"
+      :class="compact ? 'size-4' : 'size-5'"
       aria-hidden="true"
     />
-    <UIcon v-else :name="icon" class="size-5" aria-hidden="true" />
+    <UIcon v-else :name="icon" :class="compact ? 'size-4' : 'size-5'" aria-hidden="true" />
     <span v-if="withLabel" class="t-label">
       {{ mode === 'remove' ? 'حذف' : saved ? 'نشان‌شده' : 'نشان‌کردن' }}
     </span>

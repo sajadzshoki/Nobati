@@ -10,7 +10,7 @@ import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
 import User, { type UserCapability } from '#models/user'
 import OtpChallenge from '#models/otp_challenge'
-import { resolveAdminRole } from '#services/admin/system_admin'
+import { isSystemAdminUser, resolveAdminRole } from '#services/admin/system_admin'
 import ActivityService from '#services/analytics/activity_service'
 
 export type Capability = UserCapability
@@ -250,6 +250,7 @@ export default class AuthService {
       marketingOptIn: Boolean(user.marketingOptIn),
       registrationSeq: user.registrationSeq ?? null,
       capabilities,
+      isSystemAdmin: isSystemAdminUser(user),
       createdAt: user.createdAt.toISO()!,
     }
   }

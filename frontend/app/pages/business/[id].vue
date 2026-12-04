@@ -61,7 +61,8 @@ const {
   hasServices,
   hasEmployees,
   hasGallery,
-  load
+  load,
+  refreshDistance
 } = useBusinessDetails(businessId)
 
 const { trackView } = useRecentlyViewed()
@@ -75,11 +76,11 @@ useHead({
 onMounted(() => {
   if (businessId.value) trackView(businessId.value)
   void loadReviews()
+  void refreshDistance()
 })
 
 // بارگذاری داده‌ها
 await load()
-
 // انتقال به جریان رزرو
 function bookService(serviceId: string) {
   if (!business.value) return

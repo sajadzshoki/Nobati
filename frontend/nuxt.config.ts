@@ -28,12 +28,6 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  vite: {
-    server: {
-      allowedHosts: true,
-    },
-  },
-
   typescript: {
     strict: true,
     typeCheck: true
@@ -73,12 +67,12 @@ export default defineNuxtConfig({
         {
           name: 'theme-color',
           media: '(prefers-color-scheme: light)',
-          content: '#f5f8fc'
+          content: '#f6f8fa'
         },
         {
           name: 'theme-color',
           media: '(prefers-color-scheme: dark)',
-          content: '#101d2a'
+          content: '#101418'
         }
       ],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
@@ -86,7 +80,7 @@ export default defineNuxtConfig({
   },
 
   colorMode: {
-    preference: 'system',
+    preference: 'light',
     fallback: 'light',
     storageKey: 'wq-color-mode'
   },
@@ -125,6 +119,8 @@ export default defineNuxtConfig({
       paymentReturnPath: process.env.NUXT_PUBLIC_PAYMENT_RETURN_PATH || '/payments/return',
       /** Custom URL scheme registered in Android/iOS for deep links (no `://`). */
       appDeepLinkScheme: process.env.NUXT_PUBLIC_APP_DEEP_LINK_SCHEME || 'nobati',
+      /** Neshan Maps Web SDK API Key (https://platform.neshan.org) */
+      neshanMapKey: process.env.NUXT_PUBLIC_NESHAN_MAP_KEY || '',
     },
   },
 
@@ -134,16 +130,37 @@ export default defineNuxtConfig({
    */
   ssr: process.env.CAPACITOR_BUILD === '1' ? false : true,
 
-  routeRules: {
-    '/**': {
-      headers: {
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'strict-origin-when-cross-origin',
-        'X-Frame-Options': 'DENY',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
-        'Content-Security-Policy':
-          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'none'"
+  vite: {
+    server: {
+      allowedHosts: true
+    },
+    plugins: [
+      {
+        name: 'neshan-css-relative-assets',
+        enforce: 'pre',
+        transform(code, id) {
+          if (id.includes('@neshan-maps-platform/mapbox-gl') && id.endsWith('.css')) {
+            return code.replaceAll('url(assets/', 'url(./assets/')
+          }
+        }
       }
-    }
-  }
+    ]
+  },
+
+  ...(process.env.NODE_ENV === 'production'
+    ? {
+        routeRules: {
+          '/**': {
+            headers: {
+              'X-Content-Type-Options': 'nosniff',
+              'Referrer-Policy': 'strict-origin-when-cross-origin',
+              'X-Frame-Options': 'DENY',
+              'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+              'Content-Security-Policy':
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https: wss:; frame-ancestors 'none'"
+            }
+          }
+        }
+      }
+    : {})
 })

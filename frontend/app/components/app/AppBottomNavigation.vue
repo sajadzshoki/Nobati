@@ -27,18 +27,18 @@ function isActive(item: AppNavItem): boolean {
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface"
+    class="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-(--wq-content-max) border-t border-line bg-surface sm:border-x"
     aria-label="ناوبری اصلی"
   >
     <div
-      class="mx-auto grid h-[calc(var(--wq-tabbar-h)+env(safe-area-inset-bottom))] max-w-(--wq-content-max) grid-flow-col px-1 pb-safe"
+      class="grid h-[calc(var(--wq-tabbar-h)+env(safe-area-inset-bottom))] w-full auto-cols-fr grid-flow-col px-1 pb-safe"
     >
       <NuxtLink
         v-for="item in items"
         :key="item.key"
         :to="item.enabled && item.to ? item.to : route.path"
         :custom="false"
-        class="pressable relative flex min-w-14 flex-col items-center justify-center gap-1"
+        class="pressable relative flex min-w-0 flex-col items-center justify-center gap-1"
         :class="[
           isActive(item)
             ? 'text-primary'

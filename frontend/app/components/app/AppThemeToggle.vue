@@ -1,19 +1,33 @@
 <script setup lang="ts">
 /**
- * AppThemeToggle — میانبر هدر برای همان مدیر تم مرکزی (`useThemePreference`).
- * چرخش: سیستم → روشن → تیره. ترجیح در localStorage با کلید `wq-color-mode`
- * می‌ماند و پیش از paint اعمال می‌شود (فلاش تم اشتباه نداریم).
- * وضعیت فقط با رنگ منتقل نمی‌شود: آیکون عوض می‌شود و `aria-label` نام حالت را می‌گوید.
+ * AppThemeToggle — دکمهٔ مستقیم جابه‌جایی بین حالت روشن و تیره.
+ * فقط دو حالت (`light` ↔ `dark`) بدون حالت سیستم.
  */
-const { currentOption, cycle } = useThemePreference()
+const { isDark, toggle } = useThemePreference()
+
+const label = computed(() =>
+  isDark.value ? 'تغییر به حالت روشن' : 'تغییر به حالت تیره'
+)
 </script>
 
 <template>
-  <WqIconButton
-    :icon="currentOption.icon"
-    :label="`حالت نمایش: ${currentOption.label} — برای تغییر لمس کنید`"
-    variant="ghost"
-    size="lg"
-    @click="cycle"
-  />
+  <button
+    type="button"
+    class="pressable flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-foreground-secondary transition-colors hover:border-line-strong hover:text-foreground"
+    :aria-label="label"
+    :aria-pressed="isDark"
+    :title="label"
+    @click="toggle"
+  >
+    <ClientOnly>
+      <UIcon
+        :name="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
+        class="size-5"
+        aria-hidden="true"
+      />
+      <template #fallback>
+        <UIcon name="i-lucide-moon" class="size-5" aria-hidden="true" />
+      </template>
+    </ClientOnly>
+  </button>
 </template>

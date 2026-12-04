@@ -11,7 +11,7 @@ export function useMockFlags() {
       enabled: computed(() => false),
       forceError: ref(false),
       forceEmpty: ref(false),
-      forceUnauthorized: ref(false),
+      forceUnauthorized: ref(false)
     }
   }
 

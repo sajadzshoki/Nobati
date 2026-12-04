@@ -1,9 +1,7 @@
 /**
- * مدل «ترجیح نمایش» — سه حالت، یک زبان مشترک در کل اپ.
- * واژه‌ها همان @nuxtjs/color-mode است (`system | light | dark`) تا مدیر تم
- * (`useThemePreference`) و تنظیمات/هدر یک منبع نام داشته باشند.
+ * مدل «ترجیح نمایش» — دو حالت روشن و تیره (`light | dark`).
  */
-export type ThemePreference = 'system' | 'light' | 'dark'
+export type ThemePreference = 'light' | 'dark'
 
 export interface ThemeOption {
   value: ThemePreference

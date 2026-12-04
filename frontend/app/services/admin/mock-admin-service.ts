@@ -1,4 +1,11 @@
 import type { EntityId } from '~/types/common'
+import type { Banner } from '~/types/banner'
+import {
+  createMockBanner,
+  deleteMockBanner,
+  listMockBanners,
+  updateMockBanner
+} from '~/services/mocks/banner-state'
 import type {
   AdminAuditItem,
   AdminBannerItem,
@@ -1179,35 +1186,64 @@ export class MockAdminService implements AdminService {
     return { ...row }
   }
 
+  private toAdminBannerItem(b: Banner): AdminBannerItem {
+    return {
+      id: b.id,
+      title: b.title ?? null,
+      subtitle: null,
+      image: b.image,
+      imageUrl: b.image,
+      link: b.link ?? null,
+      linkUrl: b.link ?? null,
+      placement: 'home_top',
+      order: b.order ?? null,
+      sortOrder: b.order ?? null,
+      active: b.active,
+      isActive: b.active,
+      createdAt: b.createdAt ?? new Date().toISOString()
+    }
+  }
+
   async listBanners() {
-    return [...this.banners]
+    return listMockBanners(false).map(b => this.toAdminBannerItem(b))
   }
 
   async createBanner(input: Parameters<AdminService['createBanner']>[0]): Promise<AdminBannerItem> {
-    const created: AdminBannerItem = {
-      id: `ban_${Date.now()}`,
-      title: input.title,
-      subtitle: input.subtitle ?? null,
-      imageUrl: input.imageUrl ?? null,
-      linkUrl: input.linkUrl ?? null,
-      placement: input.placement ?? 'home_top',
-      sortOrder: input.sortOrder ?? 0,
-      isActive: input.isActive ?? true,
-      createdAt: new Date().toISOString()
-    }
-    this.banners.push(created)
-    return created
+    const created = createMockBanner({
+      image: (input.image ?? input.imageUrl ?? '').trim(),
+      active: input.active ?? input.isActive ?? true,
+      ...(input.title?.trim() ? { title: input.title.trim() } : {}),
+      ...(input.link?.trim() || input.linkUrl?.trim()
+        ? { link: (input.link ?? input.linkUrl ?? '').trim() }
+        : {}),
+      ...(typeof (input.order ?? input.sortOrder) === 'number'
+        ? { order: (input.order ?? input.sortOrder)! }
+        : {})
+    })
+    return this.toAdminBannerItem(created)
   }
 
   async updateBanner(id: EntityId, input: Parameters<AdminService['updateBanner']>[1]) {
-    const row = this.banners.find((b) => b.id === id)
-    if (!row) throw new Error('بنر پیدا نشد.')
-    Object.assign(row, input)
-    return { ...row }
+    const updated = updateMockBanner(id, {
+      ...(input.image !== undefined || input.imageUrl !== undefined
+        ? { image: (input.image ?? input.imageUrl ?? '').trim() }
+        : {}),
+      ...(input.active !== undefined || input.isActive !== undefined
+        ? { active: input.active ?? input.isActive }
+        : {}),
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.link !== undefined || input.linkUrl !== undefined
+        ? { link: input.link !== undefined ? input.link : input.linkUrl }
+        : {}),
+      ...(input.order !== undefined || input.sortOrder !== undefined
+        ? { order: input.order !== undefined ? input.order : input.sortOrder }
+        : {})
+    })
+    return this.toAdminBannerItem(updated)
   }
 
   async deleteBanner(id: EntityId) {
-    this.banners = this.banners.filter((b) => b.id !== id)
+    deleteMockBanner(id)
     return { deleted: true as const, id }
   }
 

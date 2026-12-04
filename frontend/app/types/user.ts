@@ -25,6 +25,8 @@ export interface AppUser {
   status?: 'active' | 'inactive' | 'suspended'
   marketingOptIn?: boolean
   capabilities: UserCapability[]
+  /** دسترسی ادمین سیستم (جدا از مالکیت کسب‌وکار) */
+  isSystemAdmin?: boolean
   createdAt: ISODateTime
 }
 

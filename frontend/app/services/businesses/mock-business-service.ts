@@ -10,6 +10,17 @@ import { ServiceError } from '~/utils/errors'
 import { MOCK_BUSINESSES, MOCK_CATEGORIES, MOCK_DISTANCES, MOCK_SERVICES } from '~/services/mocks/businesses'
 import type { BusinessListQuery, BusinessService, NearbyQuery } from './business-service'
 
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a =
+    Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
 export class MockBusinessService implements BusinessService {
   private readonly flags = useMockFlags()
 
@@ -93,9 +104,32 @@ export class MockBusinessService implements BusinessService {
       .slice(0, 5)
   }
 
-  async listNearby(_query?: NearbyQuery): Promise<BusinessWithDistance[]> {
+  async listNearby(query?: NearbyQuery): Promise<BusinessWithDistance[]> {
     await delay(350)
     if (this.flags.forceError.value) throw ServiceError.network()
+
+    if (
+      query?.lat !== undefined &&
+      query?.lng !== undefined &&
+      Number.isFinite(query.lat) &&
+      Number.isFinite(query.lng)
+    ) {
+      const originLat = query.lat
+      const originLng = query.lng
+      return MOCK_BUSINESSES
+        .filter(b => b.status === 'active' && b.address.geo !== undefined)
+        .map((b) => {
+          const geo = b.address.geo!
+          const dist = haversineKm(originLat, originLng, geo.lat, geo.lng)
+          return {
+            ...b,
+            distanceKm: Math.round(dist * 10) / 10
+          }
+        })
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 5)
+    }
+
     // Mock keeps sample distances when coords are absent (local demo only).
     return MOCK_BUSINESSES
       .filter(b => b.status === 'active' && MOCK_DISTANCES[b.id] !== undefined)

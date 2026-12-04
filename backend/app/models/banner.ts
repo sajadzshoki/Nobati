@@ -11,7 +11,7 @@ export default class Banner extends BaseModel {
   declare id: string
 
   @column()
-  declare title: string
+  declare title: string | null
 
   @column()
   declare subtitle: string | null
@@ -26,7 +26,7 @@ export default class Banner extends BaseModel {
   declare placement: BannerPlacement
 
   @column()
-  declare sortOrder: number
+  declare sortOrder: number | null
 
   @column()
   declare isActive: boolean

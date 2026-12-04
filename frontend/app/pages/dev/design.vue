@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * نمایش سیستم طراحی وقتی‌نو — فقط محیط توسعه (Production: 404).
+ * نمایش سیستم طراحی نوبتی — فقط محیط توسعه (Production: 404).
  * هدف: مرجع بصری زنده برای ساخت صفحات آینده بدون اختراع سبک تازه.
  */
 if (!import.meta.dev) {
@@ -16,6 +16,7 @@ const brandSwatches = [
   { label: 'primary', class: 'bg-primary' },
   { label: 'hover', class: 'bg-primary-hover' },
   { label: 'active', class: 'bg-primary-active' },
+  { label: 'text', class: 'bg-primary-text' },
   { label: 'soft', class: 'bg-primary-soft' },
   { label: 'border', class: 'bg-primary-border' }
 ]

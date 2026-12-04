@@ -24,38 +24,38 @@ export default class PlatformConfigService {
       .where((sub) => {
         sub.whereNull('ends_at').orWhere('ends_at', '>=', now)
       })
-      .orderBy('sort_order', 'asc')
+      .orderByRaw('sort_order ASC NULLS LAST, created_at ASC')
     if (placement) q.where('placement', placement)
     const rows = await q
     return rows.map((b) => this.serializeBanner(b))
   }
 
   async listAllBanners() {
-    const rows = await Banner.query().orderBy('sort_order', 'asc').orderBy('created_at', 'desc')
+    const rows = await Banner.query().orderByRaw('sort_order ASC NULLS LAST, created_at DESC')
     return rows.map((b) => this.serializeBanner(b))
   }
 
   async createBanner(
     actorUserId: string,
     input: {
-      title: string
+      title?: string | null
       subtitle?: string | null
       imageUrl?: string | null
       linkUrl?: string | null
       placement?: BannerPlacement
-      sortOrder?: number
+      sortOrder?: number | null
       isActive?: boolean
     },
     ctx?: AuditRequestContext
   ) {
     const created = await Banner.create({
       id: newId(),
-      title: input.title.trim(),
+      title: input.title?.trim() || null,
       subtitle: input.subtitle?.trim() || null,
       imageUrl: input.imageUrl?.trim() || null,
       linkUrl: input.linkUrl?.trim() || null,
       placement: input.placement ?? 'home_top',
-      sortOrder: input.sortOrder ?? 0,
+      sortOrder: input.sortOrder ?? null,
       isActive: input.isActive ?? true,
       startsAt: null,
       endsAt: null,
@@ -76,12 +76,12 @@ export default class PlatformConfigService {
     actorUserId: string,
     id: string,
     input: Partial<{
-      title: string
+      title: string | null
       subtitle: string | null
       imageUrl: string | null
       linkUrl: string | null
       placement: BannerPlacement
-      sortOrder: number
+      sortOrder: number | null
       isActive: boolean
     }>,
     ctx?: AuditRequestContext
@@ -90,12 +90,12 @@ export default class PlatformConfigService {
     if (!banner) throw AppException.notFound('بنر پیدا نشد.')
     const beforeState = this.serializeBanner(banner)
 
-    if (input.title !== undefined) banner.title = input.title.trim()
+    if (input.title !== undefined) banner.title = input.title?.trim() || null
     if (input.subtitle !== undefined) banner.subtitle = input.subtitle?.trim() || null
     if (input.imageUrl !== undefined) banner.imageUrl = input.imageUrl?.trim() || null
     if (input.linkUrl !== undefined) banner.linkUrl = input.linkUrl?.trim() || null
     if (input.placement !== undefined) banner.placement = input.placement
-    if (input.sortOrder !== undefined) banner.sortOrder = input.sortOrder
+    if (input.sortOrder !== undefined) banner.sortOrder = input.sortOrder ?? null
     if (input.isActive !== undefined) banner.isActive = input.isActive
 
     await banner.save()
@@ -178,14 +178,19 @@ export default class PlatformConfigService {
   serializeBanner(b: Banner) {
     return {
       id: b.id,
-      title: b.title,
+      title: b.title ?? undefined,
       subtitle: b.subtitle,
+      image: b.imageUrl ?? '',
       imageUrl: b.imageUrl,
+      link: b.linkUrl ?? undefined,
       linkUrl: b.linkUrl,
       placement: b.placement,
-      sortOrder: b.sortOrder,
+      order: b.sortOrder ?? undefined,
+      sortOrder: b.sortOrder ?? undefined,
+      active: Boolean(b.isActive),
       isActive: Boolean(b.isActive),
       createdAt: b.createdAt.toISO(),
+      updatedAt: b.updatedAt?.toISO() ?? undefined,
     }
   }
 }

@@ -17,12 +17,12 @@ const showHeader = computed(() => route.meta.header !== false)
 </script>
 
 <template>
-  <div class="min-h-dvh bg-background text-foreground">
+  <div class="min-h-dvh overflow-x-clip bg-background text-foreground">
     <AppSandboxBanner />
     <AppHeader v-if="showHeader" />
 
     <main
-      class="mx-auto w-full max-w-(--wq-content-max) px-4 pt-4 sm:border-x sm:border-line"
+      class="mx-auto w-full min-w-0 max-w-(--wq-content-max) overflow-x-clip px-4 pt-4 sm:border-x sm:border-line"
       :style="{
         paddingTop: showHeader ? '1rem' : 'calc(env(safe-area-inset-top) + 1rem)',
         paddingBottom: showTabBar

@@ -29,15 +29,14 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     error.value = false
 
     try {
-      const coords = await readDeviceCoords()
+      // بارگذاری موازی (مختصات دستگاه پس از مانت در کلاینت بررسی می‌شود تا SSR/هیدریشن مسدود نشود)
       const fetchAll = () => Promise.all([
         services.businesses.getById(id.value),
         services.businesses.listCategories(),
         services.businesses.listServices(id.value),
         services.businesses.listEmployees(id.value),
-        services.businesses.listNearby(coords ? { lat: coords.lat, lng: coords.lng } : {})
+        services.businesses.listNearby({})
       ])
-      // بارگذاری موازی
       const [biz, categories, svcs, emps, nearbyList] = await (
         nuxtApp ? nuxtApp.runWithContext(fetchAll) : fetchAll()
       )
@@ -60,6 +59,23 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     }
   }
 
+  async function refreshDistance() {
+    if (!import.meta.client || !business.value) return
+    const coords = await readDeviceCoords()
+    if (!coords) return
+    try {
+      const nearbyList = await services.businesses.listNearby({
+        lat: coords.lat,
+        lng: coords.lng
+      })
+      const nearbyItem = nearbyList.find(n => n.id === business.value?.id)
+      distance.value = nearbyItem?.distanceKm ?? distance.value
+    }
+    catch {
+      // فاصلهٔ اولیه حفظ می‌شود
+    }
+  }
+
   const hasServices = computed(() => businessServices.value.length > 0)
   const hasEmployees = computed(() => employees.value.length > 0)
   const hasGallery = computed(() => {
@@ -79,6 +95,7 @@ export function useBusinessDetails(businessId: Ref<EntityId> | EntityId) {
     hasServices,
     hasEmployees,
     hasGallery,
-    load
+    load,
+    refreshDistance
   }
 }

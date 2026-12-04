@@ -361,15 +361,30 @@ export interface AdminService {
   replySupportTicket: (id: EntityId, input: { status: 'open' | 'in_progress' | 'resolved' | 'closed'; adminReply?: string }) => Promise<AdminSupportTicketItem>
   listBanners: () => Promise<AdminBannerItem[]>
   createBanner: (input: {
-    title: string
+    title?: string | null
     subtitle?: string | null
+    image?: string
     imageUrl?: string | null
+    link?: string | null
     linkUrl?: string | null
     placement?: 'home_top' | 'home_mid' | 'search'
-    sortOrder?: number
+    order?: number | null
+    sortOrder?: number | null
+    active?: boolean
     isActive?: boolean
   }) => Promise<AdminBannerItem>
-  updateBanner: (id: EntityId, input: { isActive?: boolean; title?: string; subtitle?: string | null; imageUrl?: string | null; linkUrl?: string | null }) => Promise<AdminBannerItem>
+  updateBanner: (id: EntityId, input: {
+    active?: boolean
+    isActive?: boolean
+    title?: string | null
+    subtitle?: string | null
+    image?: string
+    imageUrl?: string | null
+    link?: string | null
+    linkUrl?: string | null
+    order?: number | null
+    sortOrder?: number | null
+  }) => Promise<AdminBannerItem>
   deleteBanner: (id: EntityId) => Promise<{ deleted: true; id: EntityId }>
   listSettings: () => Promise<AdminPlatformSettingItem[]>
   upsertSetting: (input: { key: string; value: unknown; description?: string | null }) => Promise<AdminPlatformSettingItem>

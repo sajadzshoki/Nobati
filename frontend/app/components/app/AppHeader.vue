@@ -9,9 +9,9 @@ const switcherOpen = useState<boolean>('ui:mode-switcher', () => false)
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 border-b border-line bg-background pt-safe">
+  <header class="sticky top-0 z-40 mx-auto w-full max-w-(--wq-content-max) border-b border-line bg-background pt-safe sm:border-x">
     <div
-      class="mx-auto flex h-(--wq-header-h) max-w-(--wq-content-max) items-center justify-between gap-3 px-4"
+      class="flex h-(--wq-header-h) items-center justify-between gap-3 px-4"
     >
       <NuxtLink
         :to="homeTo"
