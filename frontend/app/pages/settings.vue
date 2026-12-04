@@ -14,7 +14,7 @@ definePageMeta({ access: 'auth', tabbar: false })
 useHead({ title: 'تنظیمات' })
 
 const toast = useAppToast()
-const { options, preference, resolvedLabel, followsSystem, setPreference } = useThemePreference()
+const { options, preference, setPreference } = useThemePreference()
 const { count: savedCount } = useSavedBusinesses()
 const { confirmOpen, pending, request: askLogout, confirmLogout, cancel } = useLogout()
 
@@ -23,7 +23,7 @@ function chooseTheme(value: ThemePreference): void {
   const persisted = setPreference(value)
   if (persisted) {
     toast.neutral(
-      value === 'system' ? 'حالت نمایش با سیستم شما همگام شد.' : `حالت «${options.find(o => o.value === value)?.label}» فعال شد.`,
+      `حالت «${options.find(o => o.value === value)?.label}» فعال شد.`,
       'i-lucide-palette'
     )
     return
@@ -49,9 +49,7 @@ function chooseTheme(value: ThemePreference): void {
           v-for="option in options"
           :key="option.value"
           :title="option.label"
-          :description="option.value === 'system' && followsSystem
-            ? `اکنون ${resolvedLabel} — از تنظیمات دستگاه`
-            : option.description"
+          :description="option.description"
           :icon="option.icon"
           :selected="preference === option.value"
           @select="chooseTheme(option.value)"
@@ -60,8 +58,7 @@ function chooseTheme(value: ThemePreference): void {
 
       <template #footer>
         ترجیح نمایش روی همین دستگاه نگه داشته می‌شود؛ با بستن و باز کردن برنامه
-        هم همان حالت را می‌بینید و در حالت «هماهنگ با سیستم»، تغییر تمِ دستگاه
-        بی‌درخواست شما اعمال می‌شود.
+        هم همان حالت را می‌بینید.
       </template>
     </SettingsSection>
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * اسکلت بارگذاری کارت ویژه — همان ساختار کارت واقعی بدون داده.
+ * اسکلت بارگذاری کارت ویژه — هماهنگ با اندازهٔ فشردهٔ کارت واقعی.
  */
 withDefaults(
   defineProps<{ count?: number }>(),
-  { count: 3 }
+  { count: 4 }
 )
 </script>
 
@@ -12,15 +12,15 @@ withDefaults(
   <div
     v-for="n in count"
     :key="n"
-    class="w-72 shrink-0 overflow-hidden rounded-xl border border-line bg-surface"
+    class="w-[8.875rem] sm:w-44 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface"
     aria-hidden="true"
   >
-    <USkeleton class="aspect-[3/2] w-full" />
-    <div class="flex flex-col gap-2 p-3">
-      <USkeleton class="h-5 w-40 rounded" />
-      <USkeleton class="h-3 w-24 rounded" />
-      <USkeleton class="h-3 w-32 rounded" />
-      <USkeleton class="mt-1 h-3 w-28 rounded" />
+    <USkeleton class="aspect-[4/3] w-full rounded-none" />
+    <div class="flex flex-col gap-1.5 p-2.5">
+      <USkeleton class="h-4 w-28 rounded" />
+      <USkeleton class="h-3 w-16 rounded" />
+      <USkeleton class="h-3 w-20 rounded" />
+      <USkeleton class="mt-0.5 h-3 w-24 rounded" />
     </div>
   </div>
 </template>

@@ -86,12 +86,12 @@ function getCategoryForBiz(categoryId: string) {
       @retry="retrySection('featured')"
     >
       <template v-if="featured.loading.value">
-        <div class="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
-          <BusinessCardFeaturedSkeleton :count="3" />
+        <div class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 no-scrollbar">
+          <BusinessCardFeaturedSkeleton :count="4" />
         </div>
       </template>
       <template v-else>
-        <div class="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
+        <div class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 no-scrollbar">
           <BusinessCardFeatured
             v-for="biz in featured.data.value"
             :key="biz.id"
@@ -161,7 +161,7 @@ function getCategoryForBiz(categoryId: string) {
       title="اخیراً دیده‌اید"
       :loading="recentLoading"
     >
-      <div class="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
+      <div class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 no-scrollbar">
         <BusinessCardFeatured
           v-for="biz in recentlyViewed"
           :key="biz.id"

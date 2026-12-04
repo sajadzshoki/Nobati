@@ -9,12 +9,12 @@ export default defineAppConfig({
   ui: {
     colors: {
       primary: 'brand',
-      secondary: 'warm',
-      neutral: 'warm',
-      success: 'green',
+      secondary: 'neutral',
+      neutral: 'neutral',
+      success: 'emerald',
       info: 'sky',
       warning: 'amber',
-      error: 'red'
+      error: 'rose'
     },
 
     /* تنظیمات سبک سراسری کامپوننت‌ها — محتاطانه و token-based.

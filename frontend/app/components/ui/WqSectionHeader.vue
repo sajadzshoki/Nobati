@@ -26,7 +26,7 @@ const emit = defineEmits<{ action: [] }>()
       <NuxtLink
         v-if="actionLabel"
         :to="actionTo"
-        class="pressable flex shrink-0 items-center gap-0.5 rounded-md px-1 text-sm font-medium text-primary"
+        class="pressable flex shrink-0 items-center gap-0.5 rounded-md px-1 text-sm font-medium text-primary-text transition-colors hover:text-primary"
         @click="emit('action')"
       >
         {{ actionLabel }}
