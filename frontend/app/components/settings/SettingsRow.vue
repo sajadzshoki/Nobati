@@ -9,12 +9,15 @@
  * قانون: ردیف‌های «فقط اطلاعات» (مثل شمارهٔ موبایل) از `WqMetaRow` استفاده
  * می‌کنند؛ این کامپوننت مخصوص ناوبری و اکشن است.
  */
+import type { ListRowIconTone } from '~/components/ui/WqListRow.vue'
+
 const props = withDefaults(
   defineProps<{
     title: string
     /** توضیح کوتاه زیر عنوان */
     subtitle?: string
     icon?: string
+    iconTone?: ListRowIconTone
     /** مقدار پشتیبان سمت چپ (مثلاً ترجیح تم فعلی) */
     value?: string
     /** برچسب وضعیت — «به‌زودی»، «۳ مورد» و… */
@@ -30,6 +33,7 @@ const props = withDefaults(
   {
     subtitle: undefined,
     icon: undefined,
+    iconTone: 'neutral',
     value: undefined,
     badge: undefined,
     to: undefined,
@@ -52,6 +56,7 @@ function onClick(event: MouseEvent): void {
     :title="title"
     :subtitle="subtitle"
     :icon="icon"
+    :icon-tone="iconTone"
     :to="disabled ? undefined : to"
     :destructive="destructive"
     :chevron="false"

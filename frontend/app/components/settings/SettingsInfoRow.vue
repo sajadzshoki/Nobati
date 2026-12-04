@@ -6,26 +6,40 @@
  * در همان ظرف تنظیمات دیده شود، اما نباید وانمود کند دکمه/لینک است:
  * اینجا نه `href` هست نه `role=button` — دقیقاً برعکس `SettingsRow`.
  */
-withDefaults(
+import type { ListRowIconTone } from '~/components/ui/WqListRow.vue'
+
+const ICON_TONE_CLASSES: Record<ListRowIconTone, string> = {
+  neutral: 'bg-surface-muted text-foreground-secondary',
+  primary: 'bg-primary-soft text-primary',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  info: 'bg-info-soft text-info'
+}
+
+const props = withDefaults(
   defineProps<{
     title: string
     subtitle?: string
     icon?: string
+    iconTone?: ListRowIconTone
     value?: string
     /** نمایش قفل — یعنی «فعلاً قابل ویرایش نیست» */
     locked?: boolean
     /** محتوای چپ‌چین (شمارهٔ تلفن و ارقام) */
     ltr?: boolean
   }>(),
-  { subtitle: undefined, icon: undefined, value: undefined, locked: false, ltr: false }
+  { subtitle: undefined, icon: undefined, iconTone: 'neutral', value: undefined, locked: false, ltr: false }
 )
+
+const iconClass = computed(() => ICON_TONE_CLASSES[props.iconTone])
 </script>
 
 <template>
   <div class="flex min-h-14 items-center gap-3 py-3">
     <span
       v-if="icon"
-      class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-foreground-secondary"
+      class="flex size-10 shrink-0 items-center justify-center rounded-xl"
+      :class="iconClass"
     >
       <UIcon :name="icon" class="size-5" aria-hidden="true" />
     </span>
