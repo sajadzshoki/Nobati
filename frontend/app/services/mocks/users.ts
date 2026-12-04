@@ -69,6 +69,7 @@ export const DEV_USERS: Record<string, AppUser> = {
       { kind: 'owner', businessId: 'biz_ayeneh' },
       { kind: 'employee', businessId: 'biz_pars', employeeId: 'emp_sara_pars' }
     ],
+    isSystemAdmin: true,
     createdAt: '2025-11-02T08:30:00.000Z'
   }
 }

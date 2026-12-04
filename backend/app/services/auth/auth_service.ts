@@ -9,6 +9,7 @@ import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import OtpChallenge from '#models/otp_challenge'
+import { isSystemAdminUser } from '#services/admin/system_admin'
 
 export type Capability =
   | { kind: 'customer' }
@@ -127,6 +128,7 @@ export default class AuthService {
       lastName: user.lastName ?? '',
       avatarUrl: user.avatarUrl,
       capabilities,
+      isSystemAdmin: isSystemAdminUser(user),
       createdAt: user.createdAt.toISO()!,
     }
   }

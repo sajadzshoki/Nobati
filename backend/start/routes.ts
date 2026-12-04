@@ -21,6 +21,7 @@ const OwnerEmployeesController = () => import('#controllers/owner_employees_cont
 const OwnerAvailabilityController = () => import('#controllers/owner_availability_controller')
 const MediaController = () => import('#controllers/media_controller')
 const AdminController = () => import('#controllers/admin_controller')
+const BannersController = () => import('#controllers/banners_controller')
 const EmployeeInvitesController = () => import('#controllers/employee_invites_controller')
 
 router.get('/health', [HealthController, 'handle'])
@@ -39,6 +40,7 @@ router
 router.get('/media/*', [MediaController, 'show'])
 
 router.get('/categories', [BusinessesController, 'categories'])
+router.get('/banners', [BannersController, 'listActive'])
 router.get('/businesses', [BusinessesController, 'index'])
 router.get('/businesses/featured', [BusinessesController, 'featured'])
 router.get('/businesses/popular', [BusinessesController, 'popular'])
@@ -166,6 +168,10 @@ router
     router.post('/payments/:id/refund', [AdminController, 'attemptRefund'])
     router.post('/payments/:id/notes', [AdminController, 'addRefundNote'])
     router.get('/audit', [AdminController, 'listAudit'])
+    router.get('/banners', [BannersController, 'index'])
+    router.post('/banners', [BannersController, 'store'])
+    router.patch('/banners/:id', [BannersController, 'update'])
+    router.delete('/banners/:id', [BannersController, 'destroy'])
   })
   .prefix('/admin')
   .use([middleware.auth(), middleware.systemAdmin()])

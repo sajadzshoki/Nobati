@@ -43,6 +43,9 @@ import { ApiAvailabilityManagementService } from './owner/api-availability-manag
 import type { PaymentService } from './payments/payment-service'
 import { MockPaymentService } from './payments/mock-payment-service'
 import { ApiPaymentService } from './payments/api-payment-service'
+import type { BannerService } from './banners/banner-service'
+import { MockBannerService } from './banners/mock-banner-service'
+import { ApiBannerService } from './banners/api-banner-service'
 import { ApiHttpClient } from './api/http-client'
 import { ApiTokenStore } from './api/token-store'
 
@@ -79,6 +82,8 @@ export interface AppServices {
   availability: AvailabilityService
   /** پرداخت آنلاین (زرین‌پال) — فقط حالت api واقعی است؛ mock خطای صریح می‌دهد */
   payments: PaymentService
+  /** بنرهای تبلیغاتی صفحهٔ خانه + مدیریت ادمین */
+  banners: BannerService
 }
 
 export function createServices(): AppServices {
@@ -113,7 +118,8 @@ export function createServices(): AppServices {
       reviews: new UnavailableReviewService(),
       chat: new UnavailableChatService(),
       availability: new ApiAvailabilityService(http),
-      payments: new ApiPaymentService(http)
+      payments: new ApiPaymentService(http),
+      banners: new ApiBannerService(http)
     }
   }
 
@@ -137,6 +143,7 @@ export function createServices(): AppServices {
     reviews: new MockReviewService(),
     chat: new MockChatService(),
     availability: new MockAvailabilityService(),
-    payments: new MockPaymentService()
+    payments: new MockPaymentService(),
+    banners: new MockBannerService(auth)
   }
 }

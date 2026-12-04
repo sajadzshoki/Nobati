@@ -6,10 +6,11 @@
  *   ۱. خوش‌آمدگویی شخصی + اعلان
  *   ۲. نقطهٔ ورود جستجو
  *   ۳. دسته‌بندی‌ها (اسکرول افقی)
- *   ۴. پیشنهاد برای شما (کارت‌های ویژه افقی)
- *   ۵. محبوب‌ترین‌ها (لیست فشرده)
- *   ۶. نزدیک شما (لیست فشرده + فاصله)
- *   ۷. اخیراً دیده‌اید (فقط وقتی تاریخچه وجود دارد)
+ *   ۴. کاروسل بنرهای تبلیغاتی
+ *   ۵. پیشنهاد برای شما (کارت‌های ویژه افقی)
+ *   ۶. محبوب‌ترین‌ها (لیست فشرده)
+ *   ۷. نزدیک شما (نقشه نشان + لیست فشرده + فاصله)
+ *   ۸. اخیراً دیده‌اید (فقط وقتی تاریخچه وجود دارد)
  */
 definePageMeta({ access: 'public', header: false })
 useHead({ title: 'خانه' })
@@ -19,17 +20,28 @@ const {
   featured,
   popular,
   nearby,
+  userCoords,
+  locationStatus,
   loadAll,
   refreshNearbyWithCoords,
   retrySection
 } = useCustomerDiscovery()
 
+const {
+  activeBanners,
+  activeLoading: bannersLoading,
+  loadActive: loadActiveBanners
+} = useBanners()
+
 const { items: recentlyViewed, loading: recentLoading, hasHistory, refresh: refreshRecent } = useRecentlyViewed()
 const route = useRoute()
 
 // بارگذاری اولیه بدون مسدودکردن هیدریشن روی مختصات GPS
-await loadAll()
-await refreshRecent()
+await Promise.all([
+  loadAll(),
+  loadActiveBanners(),
+  refreshRecent()
+])
 
 onMounted(() => {
   void refreshNearbyWithCoords()
@@ -38,7 +50,7 @@ onMounted(() => {
 // بازیابی هنگام بازگشت به صفحه
 watch(() => route.path, async (newPath) => {
   if (newPath === '/') {
-    await refreshRecent()
+    await Promise.all([refreshRecent(), loadActiveBanners()])
   }
 })
 
@@ -80,7 +92,13 @@ function getCategoryForBiz(categoryId: string) {
       </div>
     </section>
 
-    <!-- ۴. پیشنهاد برای شما -->
+    <!-- ۴. کاروسل بنرهای تبلیغاتی -->
+    <HomeBannerCarousel
+      :banners="activeBanners"
+      :loading="bannersLoading"
+    />
+
+    <!-- ۵. پیشنهاد برای شما -->
     <DiscoverySection
       title="پیشنهاد برای شما"
       :loading="featured.loading.value"
@@ -108,7 +126,7 @@ function getCategoryForBiz(categoryId: string) {
       </template>
     </DiscoverySection>
 
-    <!-- ۵. محبوب‌ترین‌ها -->
+    <!-- ۶. محبوب‌ترین‌ها -->
     <DiscoverySection
       title="محبوب‌ترین‌ها"
       :loading="popular.loading.value"
@@ -133,21 +151,29 @@ function getCategoryForBiz(categoryId: string) {
       </template>
     </DiscoverySection>
 
-    <!-- ۶. نزدیک شما -->
+    <!-- ۷. نزدیک شما (نقشه نشان + کسب‌وکارهای نزدیک) -->
     <DiscoverySection
       title="نزدیک شما"
       :loading="nearby.loading.value"
       :error="nearby.error.value"
-      :empty="!nearby.loading.value && !nearby.error.value && nearby.data.value.length === 0"
+      :empty="false"
       action-label="مشاهده همه"
       action-to="/search"
       @retry="retrySection('nearby')"
     >
       <template v-if="nearby.loading.value">
+        <div class="mb-3 h-60 w-full animate-pulse rounded-2xl bg-surface-muted sm:h-68" />
         <BusinessCardCompactSkeleton :count="3" />
       </template>
       <template v-else>
-        <div class="flex flex-col gap-3">
+        <NearbyMap
+          :businesses="nearby.data.value"
+          :user-coords="userCoords"
+          :location-status="locationStatus"
+          @request-location="refreshNearbyWithCoords"
+        />
+
+        <div v-if="nearby.data.value.length > 0" class="flex flex-col gap-3">
           <BusinessCardCompact
             v-for="biz in nearby.data.value"
             :key="biz.id"
@@ -157,10 +183,18 @@ function getCategoryForBiz(categoryId: string) {
             :distance-km="biz.distanceKm"
           />
         </div>
+        <div
+          v-else
+          class="flex items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted px-4 py-5"
+        >
+          <p class="t-body-sm text-foreground-muted">
+            برای نمایش نزدیک‌ترین کسب‌وکارها، دسترسی موقعیت مکانی را فعال کنید.
+          </p>
+        </div>
       </template>
     </DiscoverySection>
 
-    <!-- ۷. اخیراً دیده‌اید — فقط وقتی تاریخچه وجود دارد -->
+    <!-- ۸. اخیراً دیده‌اید — فقط وقتی تاریخچه وجود دارد -->
     <DiscoverySection
       v-if="hasHistory || recentLoading"
       title="اخیراً دیده‌اید"

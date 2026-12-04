@@ -101,6 +101,8 @@ export default defineNuxtConfig({
       paymentReturnPath: process.env.NUXT_PUBLIC_PAYMENT_RETURN_PATH || '/payments/return',
       /** Custom URL scheme registered in Android/iOS for deep links (no `://`). */
       appDeepLinkScheme: process.env.NUXT_PUBLIC_APP_DEEP_LINK_SCHEME || 'nobati',
+      /** Neshan Maps Web SDK API Key (https://platform.neshan.org) */
+      neshanMapKey: process.env.NUXT_PUBLIC_NESHAN_MAP_KEY || '',
     },
   },
 
@@ -113,6 +115,17 @@ export default defineNuxtConfig({
   vite: {
     server: {
       allowedHosts: true
-    }
+    },
+    plugins: [
+      {
+        name: 'neshan-css-relative-assets',
+        enforce: 'pre',
+        transform(code, id) {
+          if (id.includes('@neshan-maps-platform/mapbox-gl') && id.endsWith('.css')) {
+            return code.replaceAll('url(assets/', 'url(./assets/')
+          }
+        }
+      }
+    ]
   }
 })
