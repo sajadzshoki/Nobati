@@ -4,6 +4,15 @@
  * (به‌مرور می‌توان از محیط هم تغذیه شود؛ فعلاً از UI توسعه کنترل می‌شود.)
  */
 export function useMockFlags() {
+  if (!tryUseNuxtApp()) {
+    return {
+      enabled: computed(() => true),
+      forceError: ref(false),
+      forceEmpty: ref(false),
+      forceUnauthorized: ref(false)
+    }
+  }
+
   const config = useRuntimeConfig()
   const enabled = computed(() => config.public.apiMode === 'mock')
 

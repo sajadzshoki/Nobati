@@ -62,7 +62,7 @@ function cookie() {
 }
 
 function canUseCookie(): boolean {
-  return tryUseNuxtApp() !== undefined
+  return Boolean(tryUseNuxtApp())
 }
 
 function readState(): MockAvailabilityState {

@@ -21,7 +21,7 @@ const devScenarios = [
   { phone: '09111111111', label: 'مشتری' },
   { phone: '09222222222', label: 'مشتری + مالک' },
   { phone: '09333333333', label: 'مشتری + کارمند' },
-  { phone: '09123456789', label: 'هر سه قابلیت' }
+  { phone: '09123456789', label: 'همه قابلیت‌ها + ادمین' }
 ]
 
 async function submit() {

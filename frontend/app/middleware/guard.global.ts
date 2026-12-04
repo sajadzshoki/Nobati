@@ -9,14 +9,15 @@
  * قابلیت‌های کاربر فقط از session ما‌له گرفته می‌شود — نه مسیر مخفی‌شده در UI.
  */
 export default defineNuxtRouteMiddleware((to) => {
-  const { isAuthenticated } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const { availableModes, currentMode } = useUserMode()
 
   const access = to.meta.access ?? 'public'
   const capability = to.meta.capability
+  const requiresAdmin = to.meta.admin === true
 
-  // ── مهمان در مسیر احرازشده/قابلیتی ──
-  if ((access === 'auth' || capability) && !isAuthenticated.value) {
+  // ── مهمان در مسیر احرازشده/قابلیتی/ادمین ──
+  if ((access === 'auth' || capability || requiresAdmin) && !isAuthenticated.value) {
     return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
   }
 
@@ -24,6 +25,14 @@ export default defineNuxtRouteMiddleware((to) => {
   if (access === 'guest' && isAuthenticated.value) {
     const target = (to.query.redirect as string) || MODE_LANDING[currentMode.value]
     return navigateTo(target)
+  }
+
+  // ── دسترسی ادمین سیستم ──
+  if (requiresAdmin && !user.value?.isSystemAdmin) {
+    if (import.meta.client) {
+      useAppToast().error('دسترسی پنل مدیریت برای حساب شما فعال نیست.')
+    }
+    return navigateTo(MODE_LANDING[currentMode.value])
   }
 
   // ── دسترسی قابلیتی ──

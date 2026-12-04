@@ -15,6 +15,7 @@ definePageMeta({ access: 'auth' })
 useHead({ title: 'پروفایل' })
 
 const { profile, initializing, error, load } = useUserProfile()
+const { isSystemAdmin } = useAuth()
 const { availableModes, currentMode, canSwitchMode, modeContextLabel } = useUserMode()
 const { count: savedCount } = useSavedBusinesses()
 const { confirmOpen, pending: logoutPending, request: askLogout, confirmLogout, cancel } = useLogout()
@@ -112,6 +113,25 @@ const modeLabel = computed(() => {
           فهرست نشان‌شده‌های شما: {{ toFaDigits(savedCount) }} کسب‌وکار — از تب
           «نشان‌شده‌ها» در دسترس است.
         </template>
+      </SettingsSection>
+
+      <!-- پنل ادمین سیستم (فقط برای کاربران دارای دسترسی ادمین) -->
+      <SettingsSection
+        v-if="!initializing && isSystemAdmin"
+        title="مدیریت پلتفرم (ادمین)"
+        description="تنظیمات و محتوای عمومی نوبتی"
+      >
+        <SettingsRow
+          to="/admin/banners"
+          icon="i-lucide-images"
+          title="مدیریت بنرهای صفحهٔ خانه"
+          subtitle="افزودن و ویرایش بنرهای کاروسل"
+        />
+        <SettingsRow
+          to="/admin"
+          icon="i-lucide-shield-check"
+          title="پیشخوان پنل ادمین"
+        />
       </SettingsSection>
 
       <!-- عملیات حساب — جدا از ناوبری عادی -->

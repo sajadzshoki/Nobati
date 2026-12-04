@@ -26,6 +26,7 @@ export function useAuth() {
 
   const user = computed<AppUser | null>(() => session.value?.user ?? null)
   const isAuthenticated = computed(() => !!session.value)
+  const isSystemAdmin = computed(() => Boolean(user.value?.isSystemAdmin))
   const capabilities = computed<UserCapability[]>(
     () => user.value?.capabilities ?? []
   )
@@ -124,6 +125,7 @@ export function useAuth() {
     session: readonly(session),
     user,
     isAuthenticated,
+    isSystemAdmin,
     capabilities,
     pending: readonly(pending),
     otpRequest: readonly(otpRequest),

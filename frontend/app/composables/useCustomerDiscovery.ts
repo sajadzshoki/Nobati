@@ -1,4 +1,6 @@
 import type { Business, BusinessCategory, BusinessWithDistance } from '~/types/business'
+import type { DeviceLocationStatus } from '~/utils/device-coords'
+import { requestDeviceLocation } from '~/utils/device-coords'
 
 /**
  * composable اصلی صفحهٔ خانهٔ مشتری — تمام بخش‌های کشف را یک‌جا مدیریت می‌کند.
@@ -27,6 +29,8 @@ export function useCustomerDiscovery() {
   const featured = useSectionState<Business[]>([])
   const popular = useSectionState<Business[]>([])
   const nearby = useSectionState<BusinessWithDistance[]>([])
+  const userCoords = ref<{ lat: number, lng: number } | null>(null)
+  const locationStatus = ref<DeviceLocationStatus>('idle')
 
   /** آیا هیچ‌کدام از بخش‌ها در حال بارگذاری است؟ */
   const isInitialLoading = computed(
@@ -79,17 +83,32 @@ export function useCustomerDiscovery() {
     nearby.loading.value = true
     nearby.error.value = false
     try {
-      const { readDeviceCoords } = await import('~/utils/device-coords')
-      const coords = await readDeviceCoords()
-      nearby.data.value = await services.businesses.listNearby(
-        coords ? { lat: coords.lat, lng: coords.lng } : {}
-      )
+      nearby.data.value = await services.businesses.listNearby({})
     }
     catch {
       nearby.error.value = true
     }
     finally {
       nearby.loading.value = false
+    }
+  }
+
+  /** به‌روزرسانی فاصلهٔ «نزدیک شما» با مختصات مرورگر بدون مسدودکردن هیدریشن. */
+  async function refreshNearbyWithCoords() {
+    if (!import.meta.client) return
+    locationStatus.value = 'requesting'
+    const result = await requestDeviceLocation()
+    locationStatus.value = result.status
+    if (!result.coords) return
+    userCoords.value = result.coords
+    try {
+      nearby.data.value = await services.businesses.listNearby({
+        lat: result.coords.lat,
+        lng: result.coords.lng
+      })
+    }
+    catch {
+      // نتیجهٔ اولیهٔ بدون مختصات حفظ می‌شود
     }
   }
 
@@ -126,8 +145,11 @@ export function useCustomerDiscovery() {
     featured,
     popular,
     nearby,
+    userCoords,
+    locationStatus,
     isInitialLoading,
     loadAll,
+    refreshNearbyWithCoords,
     retrySection
   }
 }

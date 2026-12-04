@@ -8,6 +8,7 @@ import Service from '#models/service'
 import Employee from '#models/employee'
 import BusinessMember from '#models/business_member'
 import BusinessAvailability from '#models/business_availability'
+import Banner from '#models/banner'
 import { newId } from '#utils/id'
 import { normalizeIranianMobile } from '#utils/phone'
 
@@ -160,6 +161,18 @@ export default class MainSeeder extends BaseSeeder {
         businessId: business.id,
         timezone: 'Asia/Tehran',
         days,
+      })
+    }
+
+    const existingBanners = await Banner.query().limit(1)
+    if (existingBanners.length === 0) {
+      await Banner.create({
+        id: newId(),
+        image: '/images/banners/nobati-promo.png',
+        title: 'نوبتت رو آنلاین و بی‌معطلی رزرو کن',
+        link: '/search',
+        order: 1,
+        active: true,
       })
     }
 

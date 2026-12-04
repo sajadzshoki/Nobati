@@ -19,6 +19,8 @@ export interface AppUser {
   lastName: string
   avatarUrl?: string | null
   capabilities: UserCapability[]
+  /** دسترسی ادمین سیستم (جدا از مالکیت کسب‌وکار) */
+  isSystemAdmin?: boolean
   createdAt: ISODateTime
 }
 
