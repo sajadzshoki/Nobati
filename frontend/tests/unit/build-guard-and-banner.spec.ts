@@ -71,12 +71,11 @@ describe('frontend build guard & dev/sandbox banner (U-07)', () => {
     ).not.toThrow()
   })
 
-  it('allows mock builds on Vercel Preview but keeps Vercel Production protected', () => {
+  it('allows mock demo builds on Vercel Production, but protects other production builds', () => {
     expect(() =>
       assertFrontendBuildConfig({
         nodeEnv: 'production',
         vercel: '1',
-        vercelEnv: 'preview',
         nuxtSubcommand: 'build',
         apiMode: 'mock',
         apiBaseUrl: '',
@@ -86,8 +85,6 @@ describe('frontend build guard & dev/sandbox banner (U-07)', () => {
     expect(() =>
       assertFrontendBuildConfig({
         nodeEnv: 'production',
-        vercel: '1',
-        vercelEnv: 'production',
         nuxtSubcommand: 'build',
         apiMode: 'mock',
         apiBaseUrl: '',
