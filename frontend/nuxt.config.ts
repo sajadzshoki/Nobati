@@ -15,7 +15,6 @@ assertFrontendBuildConfig({
   capacitorDevHttp: process.env.CAPACITOR_DEV_HTTP,
   allowMockBuild: process.env.ALLOW_MOCK_BUILD,
   vercel: process.env.VERCEL,
-  vercelEnv: process.env.VERCEL_ENV,
   nuxtSubcommand,
   apiMode,
   apiBaseUrl,

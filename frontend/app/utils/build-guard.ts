@@ -4,7 +4,6 @@ export interface FrontendBuildGuardInput {
   capacitorDevHttp?: string
   allowMockBuild?: string
   vercel?: string
-  vercelEnv?: string
   nuxtSubcommand?: string
   apiMode: string
   apiBaseUrl: string
@@ -35,9 +34,10 @@ export function assertFrontendBuildConfig(input: FrontendBuildGuardInput): void 
   const isCapacitor = input.capacitorBuild === '1' || input.capacitorBuild === 'true'
   const isDevHttp = input.capacitorDevHttp === '1' || input.capacitorDevHttp === 'true'
   const allowMock = input.allowMockBuild === '1' || input.allowMockBuild === 'true'
-  // Vercel preview deployments intentionally run against the demo/mock services.
-  // Keep production deployments protected: they must still use the real API.
-  const isVercelPreview = input.vercel === '1' && input.vercelEnv === 'preview'
+  // Any Vercel deployment explicitly using mock mode is a demo deployment.
+  // This lets the same no-backend demo work on Preview and Production URLs.
+  // Non-Vercel production builds remain protected and require the real API.
+  const isVercelMockDemo = input.vercel === '1' && input.apiMode === 'mock'
   const isBuildCommand =
     input.nuxtSubcommand === 'build' || input.nuxtSubcommand === 'generate'
   const isExplicitProd = input.nodeEnv === 'production' && isBuildCommand
@@ -56,7 +56,7 @@ export function assertFrontendBuildConfig(input: FrontendBuildGuardInput): void 
     return
   }
 
-  if (isExplicitProd && !allowMock && !isVercelPreview) {
+  if (isExplicitProd && !allowMock && !isVercelMockDemo) {
     if (input.apiMode !== 'api') {
       throw new Error(
         'Production build aborted: NUXT_PUBLIC_API_MODE must be "api" for production builds (set ALLOW_MOCK_BUILD=1 only for preview demos).'
