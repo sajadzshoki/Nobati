@@ -1,8 +1,9 @@
-# Nuxt
+# Nuxt / Vercel build output
 .nuxt
 .output
 .data
 dist
+.vercel
 
 # Node
 node_modules

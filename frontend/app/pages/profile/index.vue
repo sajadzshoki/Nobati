@@ -2,19 +2,20 @@
 /**
  * پروفایل مشتری — «فضای شخصی کاربر و مرکز کنترل اپلیکیشن».
  *
- * سلسله‌مراتب (موبایل‌اول، بدون انبوههٔ کارت):
- *   هویت  →  اطلاعات شخصی  →  تنظیمات و اعلان‌ها  →  عملیات حساب (مخرب، جدا)
- *
- * سه قانون فاز ۷ در همین صفحه رعایت شده است:
- *   - هویت از state مرکزی (`useUserProfile` → `useAuth`) خوانده می‌شود؛
- *     هیچ کپی محلی از کاربر و هیچ شیء mock ساختگی در کامپوننت نیست.
- *   - ردیف‌های ناوبری از اکشن‌های حساس جدا شده‌اند (بخش danger پایین صفحه).
- *   - هیچ آمار و تحلیلِ صاحب کسب‌وکاری در اینجا نیامده — این پروفایلِ مشتری است.
+ * سلسله‌مراتب:
+ *   هویت  →  آمار سریع  →  اطلاعات شخصی  →  تنظیمات  →  عملیات حساب (جدا)
  */
 definePageMeta({ access: 'auth' })
 useHead({ title: 'پروفایل' })
 
 const { profile, initializing, error, load } = useUserProfile()
+const {
+  upcoming,
+  past,
+  loaded: bookingsLoaded,
+  listPending: bookingsPending,
+  ensure: ensureBookings
+} = useCustomerBookings()
 const { isSystemAdmin } = useAuth()
 const { availableModes, currentMode, canSwitchMode, modeContextLabel, isAdmin } = useUserMode()
 const hasAdminAccess = computed(() => isAdmin.value || isSystemAdmin.value)
@@ -25,12 +26,15 @@ const { label: themeLabel } = useThemePreference()
 const modeSwitcherOpen = useState<boolean>('ui:mode-switcher', () => false)
 
 onMounted(() => {
-  void load()
+  void Promise.all([load(), ensureBookings()])
 })
 
-const memberSince = computed(() =>
-  profile.value?.createdAt ? formatFaDate(profile.value.createdAt) : ''
-)
+const totalBookedCount = computed(() => upcoming.value.length + past.value.length)
+const pastCount = computed(() => past.value.length)
+const userPoints = computed(() => {
+  const completedCount = past.value.filter(b => b.status === 'completed').length
+  return completedCount * 20 + upcoming.value.length * 2
+})
 
 const modeLabel = computed(() => {
   const meta = MODE_META[currentMode.value]
@@ -39,7 +43,7 @@ const modeLabel = computed(() => {
 </script>
 
 <template>
-  <div class="pb-4">
+  <div class="pb-6">
     <AppPageHeader title="پروفایل" subtitle="حساب شما، تنظیمات و دسترسی‌ها" />
 
     <!-- خطای بارگذاری — صفحه شکسته نمی‌شود -->
@@ -55,7 +59,15 @@ const modeLabel = computed(() => {
       <!-- هویت -->
       <ProfileIdentity :user="profile" :loading="initializing" />
 
-      <!-- اطلاعات شخصی (فقط‌خواندنی — شمارهٔ موبایل به احراز هویت وصل است) -->
+      <!-- آمار سریع -->
+      <ProfileStatsStrip
+        :total-booked="totalBookedCount"
+        :points="userPoints"
+        :past-count="pastCount"
+        :loading="initializing || (!bookingsLoaded && bookingsPending)"
+      />
+
+      <!-- اطلاعات شخصی -->
       <SettingsSection
         v-if="!initializing"
         title="اطلاعات شخصی"
@@ -63,21 +75,17 @@ const modeLabel = computed(() => {
       >
         <SettingsInfoRow
           icon="i-lucide-smartphone"
+          icon-tone="primary"
           title="شمارهٔ موبایل"
           :value="profile ? formatPhoneFa(profile.phone) : '—'"
           ltr
           locked
         />
-        <SettingsInfoRow
-          v-if="memberSince"
-          icon="i-lucide-calendar-days"
-          title="عضویت از"
-          :value="memberSince"
-        />
 
         <SettingsRow
           to="/profile/edit"
           icon="i-lucide-pencil-line"
+          icon-tone="primary"
           title="ویرایش پروفایل"
           subtitle="نام و تصویر پروفایل"
         />
@@ -88,29 +96,46 @@ const modeLabel = computed(() => {
         </template>
       </SettingsSection>
 
-      <!-- تنظیمات برنامه -->
+      <!-- تنظیمات -->
       <SettingsSection v-if="!initializing" title="تنظیمات">
         <SettingsRow
           to="/invites"
           icon="i-lucide-mail"
+          icon-tone="success"
           title="دعوت‌نامه‌های همکاری"
           subtitle="مشاهده و پذیرش دعوت کسب‌وکارها برای کارمندان"
         />
         <SettingsRow
           to="/settings"
           icon="i-lucide-palette"
+          icon-tone="primary"
           title="ظاهر و حالت نمایش"
           :value="themeLabel"
         />
         <SettingsRow
           to="/notifications"
           icon="i-lucide-bell"
+          icon-tone="primary"
           title="اعلان‌ها"
-          badge="به‌زودی"
+          subtitle="یادآوری نوبت‌ها و پیام‌ها"
+        />
+        <SettingsRow
+          to="/support"
+          icon="i-lucide-life-buoy"
+          icon-tone="warning"
+          title="پشتیبانی و تیکت‌ها"
+          subtitle="ارسال پیام و پیگیری پاسخ تیم پشتیبانی"
+        />
+        <SettingsInfoRow
+          icon="i-lucide-shield-check"
+          icon-tone="success"
+          title="وضعیت حساب"
+          value="فعال"
         />
         <SettingsRow
           v-if="canSwitchMode"
           icon="i-lucide-repeat"
+          icon-tone="warning"
           title="حالت حساب"
           :subtitle="`${toFaDigits(availableModes.length)} قابلیت فعال روی یک حساب`"
           :value="modeLabel"
@@ -120,6 +145,7 @@ const modeLabel = computed(() => {
           v-if="hasAdminAccess"
           to="/admin"
           icon="i-lucide-shield"
+          icon-tone="primary"
           title="پنل مدیریت سیستم"
           subtitle="مدیریت کاربران، کسب‌وکارها، نوبت‌ها و استردادها"
         />
@@ -127,6 +153,7 @@ const modeLabel = computed(() => {
           v-if="hasAdminAccess"
           to="/admin/banners"
           icon="i-lucide-images"
+          icon-tone="warning"
           title="مدیریت بنرهای صفحهٔ خانه"
           subtitle="افزودن و ویرایش بنرهای کاروسل"
         />

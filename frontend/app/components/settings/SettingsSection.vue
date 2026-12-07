@@ -33,7 +33,7 @@ const titleId = useId()
     </header>
 
     <div
-      class="overflow-hidden rounded-xl border bg-surface px-4"
+      class="overflow-hidden rounded-2xl border bg-surface px-4 shadow-raised"
       :class="tone === 'danger' ? 'border-error-border' : 'border-line'"
     >
       <div class="divide-y divide-line-subtle">

@@ -71,6 +71,30 @@ describe('frontend build guard & dev/sandbox banner (U-07)', () => {
     ).not.toThrow()
   })
 
+  it('allows mock builds on Vercel Preview but keeps Vercel Production protected', () => {
+    expect(() =>
+      assertFrontendBuildConfig({
+        nodeEnv: 'production',
+        vercel: '1',
+        vercelEnv: 'preview',
+        nuxtSubcommand: 'build',
+        apiMode: 'mock',
+        apiBaseUrl: '',
+      })
+    ).not.toThrow()
+
+    expect(() =>
+      assertFrontendBuildConfig({
+        nodeEnv: 'production',
+        vercel: '1',
+        vercelEnv: 'production',
+        nuxtSubcommand: 'build',
+        apiMode: 'mock',
+        apiBaseUrl: '',
+      })
+    ).toThrow(/Production build aborted/)
+  })
+
   it('does not block nuxi typecheck or nuxt prepare when apiMode is mock', () => {
     expect(() =>
       assertFrontendBuildConfig({
