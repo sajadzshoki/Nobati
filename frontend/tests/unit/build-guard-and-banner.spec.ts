@@ -50,20 +50,10 @@ describe('frontend build guard & dev/sandbox banner (U-07)', () => {
     ).not.toThrow()
   })
 
-  it('aborts production nuxt build when apiMode is mock unless ALLOW_MOCK_BUILD=1', () => {
+  it('allows production demo builds in mock mode without extra flags', () => {
     expect(() =>
       assertFrontendBuildConfig({
         nodeEnv: 'production',
-        nuxtSubcommand: 'build',
-        apiMode: 'mock',
-        apiBaseUrl: '',
-      })
-    ).toThrow(/Production build aborted/)
-
-    expect(() =>
-      assertFrontendBuildConfig({
-        nodeEnv: 'production',
-        allowMockBuild: '1',
         nuxtSubcommand: 'build',
         apiMode: 'mock',
         apiBaseUrl: '',
@@ -71,25 +61,15 @@ describe('frontend build guard & dev/sandbox banner (U-07)', () => {
     ).not.toThrow()
   })
 
-  it('allows mock demo builds on Vercel Production, but protects other production builds', () => {
-    expect(() =>
-      assertFrontendBuildConfig({
-        nodeEnv: 'production',
-        vercel: '1',
-        nuxtSubcommand: 'build',
-        apiMode: 'mock',
-        apiBaseUrl: '',
-      })
-    ).not.toThrow()
-
+  it('rejects an insecure API URL in production when API mode is enabled', () => {
     expect(() =>
       assertFrontendBuildConfig({
         nodeEnv: 'production',
         nuxtSubcommand: 'build',
-        apiMode: 'mock',
-        apiBaseUrl: '',
+        apiMode: 'api',
+        apiBaseUrl: 'http://localhost:3333',
       })
-    ).toThrow(/Production build aborted/)
+    ).toThrow(/must use https/)
   })
 
   it('does not block nuxi typecheck or nuxt prepare when apiMode is mock', () => {

@@ -1,7 +1,7 @@
 /* ============================================================================
    nobati — DESIGN TOKENS (منبع واحد حقیقت)
    ----------------------------------------------------------------------------
-   پالت رسمی برند نوبتی (#00A6FF) با تم روشن تمیز و تم تیرهٔ زغالی مدرن.
+   پالت رسمی برند نوبتی (#1F9F53) با تم روشن سبزآلود و تم تیرهٔ زغالی-سبز.
    قانون طلایی: هگز/مقادیر خام فقط در همین فایل. کامپوننت‌ها فقط از توکن‌های
    معنایی استفاده می‌کنند (bg-surface، text-foreground-secondary، border-line …)
    ========================================================================== */
@@ -12,31 +12,31 @@
     'Vazirmatn Variable', 'Vazirmatn', ui-sans-serif, system-ui, -apple-system,
     'Segoe UI', Tahoma, sans-serif;
 
-  /* ---------- پالت برند: آبی روشن نوبتی (#00A6FF) ---------- */
-  --color-brand-50: #eef9ff;
-  --color-brand-100: #e5f5ff;
-  --color-brand-200: #bae6ff;
-  --color-brand-300: #7dd3ff;
-  --color-brand-400: #32b8ff;
-  --color-brand-500: #00a6ff; /* ◀ Official Brand Primary */
-  --color-brand-600: #008fde;
-  --color-brand-700: #0074b8;
-  --color-brand-800: #065d94;
-  --color-brand-900: #0b4a73;
-  --color-brand-950: #082d47;
+  /* ---------- پالت برند سبز نوبتی (#1F9F53) ---------- */
+  --color-brand-50: #eff9f2;
+  --color-brand-100: #def3e5;
+  --color-brand-200: #bee7cb;
+  --color-brand-300: #8fd5a7;
+  --color-brand-400: #58bd79;
+  --color-brand-500: #1f9f53; /* ◀ Official Brand Primary */
+  --color-brand-600: #198746;
+  --color-brand-700: #176d3c;
+  --color-brand-800: #165732;
+  --color-brand-900: #14472b;
+  --color-brand-950: #0b2e1a;
 
-  /* ---------- خنثی‌های زغالی مدرن (بدون ته‌رنگ سرمه‌ای) ---------- */
-  --color-neutral-50: #f6f8fa;
-  --color-neutral-100: #f0f3f6;
-  --color-neutral-200: #e5eaf0;
-  --color-neutral-300: #cfd7e0;
-  --color-neutral-400: #a0adba;
-  --color-neutral-500: #778391;
-  --color-neutral-600: #5c6773;
-  --color-neutral-700: #303c47;
-  --color-neutral-800: #222d37;
-  --color-neutral-900: #1a222a;
-  --color-neutral-950: #101418;
+  /* ---------- خنثی‌های زغالی با ته‌رنگ خفیف سبز ---------- */
+  --color-neutral-50: #f5f8f5;
+  --color-neutral-100: #eef3ee;
+  --color-neutral-200: #e1e9e2;
+  --color-neutral-300: #cbd7cc;
+  --color-neutral-400: #9dac9e;
+  --color-neutral-500: #748276;
+  --color-neutral-600: #59665c;
+  --color-neutral-700: #354238;
+  --color-neutral-800: #28332b;
+  --color-neutral-900: #1c261f;
+  --color-neutral-950: #101712;
 
   /* ---------- شعاع (مقیاس حساب‌شده) ---------- */
   --radius-xs: 0.25rem; /* ۴ */
@@ -53,50 +53,50 @@
 @layer base {
   :root {
     /* برند */
-    --wq-primary: #00a6ff;
-    --wq-primary-hover: #008fde;
-    --wq-primary-active: #007ac2;
-    --wq-primary-text: #0078bf;
-    --wq-primary-soft: #e5f5ff;
+    --wq-primary: #1f9f53;
+    --wq-primary-hover: #198746;
+    --wq-primary-active: #176d3c;
+    --wq-primary-text: #176d3c;
+    --wq-primary-soft: #e9f6ed;
     --wq-primary-foreground: #ffffff;
     --wq-accent: #f59e0b;
 
-    /* سطوح */
-    --wq-background: #f6f8fa;
+    /* پس‌زمینه با ته‌رنگ بسیار ملایم سبز؛ سطوح محتوا سفید می‌مانند */
+    --wq-background: #f5fbf6;
     --wq-surface: #ffffff;
     --wq-surface-raised: #ffffff;
     --wq-surface-overlay: #ffffff;
-    --wq-surface-muted: #f0f3f6;
-    --wq-surface-inverse: #202832;
+    --wq-surface-muted: #eff7f1;
+    --wq-surface-inverse: #202a23;
 
     /* متن */
-    --wq-foreground: #202832;
-    --wq-foreground-strong: #141a21;
-    --wq-foreground-secondary: #5c6773;
-    --wq-foreground-muted: #778391;
-    --wq-foreground-disabled: #a0adba;
-    --wq-inverse: #f6f8fa;
+    --wq-foreground: #202a23;
+    --wq-foreground-strong: #151c17;
+    --wq-foreground-secondary: #59665c;
+    --wq-foreground-muted: #748276;
+    --wq-foreground-disabled: #9dac9e;
+    --wq-inverse: #f5fbf6;
 
-    /* خطوط */
-    --wq-line: #e5eaf0;
-    --wq-line-subtle: #edf1f5;
-    --wq-line-strong: #cfd7e0;
-    --wq-line-focus: #00a6ff;
+    /* خطوط با ته‌رنگ سبز خنثی */
+    --wq-line: #e1ebe3;
+    --wq-line-subtle: #edf4ee;
+    --wq-line-strong: #c8d9cb;
+    --wq-line-focus: #1f9f53;
 
     /* وضعیت‌ها (Light) */
-    --wq-success: #26966a;
+    --wq-success: #1f9f53;
     --wq-warning: #d99a36;
     --wq-error: #dc5b5b;
-    --wq-info: #00a6ff;
+    --wq-info: #31875a;
 
     /* سایه‌ها (خفیف و تمیز) */
     --wq-shadow-raised:
-      0 1px 2px rgb(32 40 50 / 0.04),
-      0 1px 3px rgb(32 40 50 / 0.05);
+      0 1px 2px rgb(30 60 38 / 0.04),
+      0 1px 3px rgb(30 60 38 / 0.05);
     --wq-shadow-pop:
-      0 12px 32px -12px rgb(32 40 50 / 0.16),
-      0 4px 12px rgb(32 40 50 / 0.06);
-    --wq-shadow-sticky: 0 -6px 20px -14px rgb(32 40 50 / 0.16);
+      0 12px 32px -12px rgb(30 60 38 / 0.16),
+      0 4px 12px rgb(30 60 38 / 0.06);
+    --wq-shadow-sticky: 0 -6px 20px -14px rgb(30 60 38 / 0.16);
 
     /* موشن */
     --wq-dur-1: 120ms;
@@ -112,40 +112,40 @@
   }
 
   /* ==========================================================================
-     تم تیره — زغالی مدرن (#101418) + کارت‌های متمایز (#1A222A) + آبی #00A6FF
+     تم تیره — زغالی با ته‌رنگ سبز + اکسنت سبز برند
      ========================================================================== */
   .dark {
-    --wq-primary: #00a6ff;
-    --wq-primary-hover: #32b8ff;
-    --wq-primary-active: #008fde;
-    --wq-primary-text: #38bdff;
-    --wq-primary-soft: #123b55;
+    --wq-primary: #42c477;
+    --wq-primary-hover: #61d58d;
+    --wq-primary-active: #2eae65;
+    --wq-primary-text: #69d993;
+    --wq-primary-soft: #173a27;
     --wq-primary-foreground: #ffffff;
     --wq-accent: #f59e0b;
 
-    --wq-background: #101418;
-    --wq-surface: #1a222a;
-    --wq-surface-raised: #202a34;
-    --wq-surface-overlay: #24303c;
-    --wq-surface-muted: #222d37;
-    --wq-surface-inverse: #f2f5f8;
+    --wq-background: #101712;
+    --wq-surface: #18231b;
+    --wq-surface-raised: #202d23;
+    --wq-surface-overlay: #26362a;
+    --wq-surface-muted: #202b22;
+    --wq-surface-inverse: #f2f7f3;
 
     --wq-foreground: #f2f5f8;
     --wq-foreground-strong: #ffffff;
     --wq-foreground-secondary: #a0adba;
     --wq-foreground-muted: #8492a0;
     --wq-foreground-disabled: #556370;
-    --wq-inverse: #101418;
+    --wq-inverse: #101712;
 
-    --wq-line: #303c47;
-    --wq-line-subtle: #25303a;
-    --wq-line-strong: #3e4c59;
-    --wq-line-focus: #00a6ff;
+    --wq-line: #304236;
+    --wq-line-subtle: #25342a;
+    --wq-line-strong: #405647;
+    --wq-line-focus: #42c477;
 
-    --wq-success: #4cb98a;
+    --wq-success: #55ca82;
     --wq-warning: #e5b45e;
     --wq-error: #ed7777;
-    --wq-info: #32b8ff;
+    --wq-info: #66c887;
 
     --wq-shadow-raised:
       0 1px 2px rgb(0 0 0 / 0.45),

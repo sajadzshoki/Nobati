@@ -13,8 +13,6 @@ assertFrontendBuildConfig({
   nodeEnv: process.env.NODE_ENV,
   capacitorBuild: process.env.CAPACITOR_BUILD,
   capacitorDevHttp: process.env.CAPACITOR_DEV_HTTP,
-  allowMockBuild: process.env.ALLOW_MOCK_BUILD,
-  vercel: process.env.VERCEL,
   nuxtSubcommand,
   apiMode,
   apiBaseUrl,
@@ -73,7 +71,7 @@ export default defineNuxtConfig({
         {
           name: 'theme-color',
           media: '(prefers-color-scheme: dark)',
-          content: '#101418'
+          content: '#101712'
         }
       ],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]

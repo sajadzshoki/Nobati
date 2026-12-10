@@ -10,7 +10,6 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
-    "build:preview": "cross-env ALLOW_MOCK_BUILD=1 nuxt build",
     "generate": "nuxt generate",
     "generate:mobile": "cross-env CAPACITOR_BUILD=1 nuxt generate",
     "generate:mobile:dev": "cross-env CAPACITOR_BUILD=1 CAPACITOR_DEV_HTTP=1 NUXT_PUBLIC_API_BASE_URL=http://10.0.2.2:3333 nuxt generate",

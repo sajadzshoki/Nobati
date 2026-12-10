@@ -20,7 +20,7 @@ interface Palette {
 }
 
 const PALETTE: Palette[] = [
-  { bg: '#00a6ff', ink: '#e5f5ff' },
+  { bg: '#1f9f53', ink: '#eff9f2' },
   { bg: '#d98f4a', ink: '#fff4e6' },
   { bg: '#5c6bb3', ink: '#e8ecff' },
   { bg: '#b0506a', ink: '#ffe9ef' },
@@ -31,7 +31,7 @@ const PALETTE: Palette[] = [
 ]
 
 const LABELS = [
-  'آبی نوبتی',
+  'سبز نوبتی',
   'کهربایی',
   'نیلی',
   'گلگون',

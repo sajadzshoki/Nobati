@@ -2,8 +2,6 @@ export interface FrontendBuildGuardInput {
   nodeEnv?: string
   capacitorBuild?: string
   capacitorDevHttp?: string
-  allowMockBuild?: string
-  vercel?: string
   nuxtSubcommand?: string
   apiMode: string
   apiBaseUrl: string
@@ -33,11 +31,6 @@ export function isLocalOrInsecureApiBaseUrl(url: string): boolean {
 export function assertFrontendBuildConfig(input: FrontendBuildGuardInput): void {
   const isCapacitor = input.capacitorBuild === '1' || input.capacitorBuild === 'true'
   const isDevHttp = input.capacitorDevHttp === '1' || input.capacitorDevHttp === 'true'
-  const allowMock = input.allowMockBuild === '1' || input.allowMockBuild === 'true'
-  // Any Vercel deployment explicitly using mock mode is a demo deployment.
-  // This lets the same no-backend demo work on Preview and Production URLs.
-  // Non-Vercel production builds remain protected and require the real API.
-  const isVercelMockDemo = input.vercel === '1' && input.apiMode === 'mock'
   const isBuildCommand =
     input.nuxtSubcommand === 'build' || input.nuxtSubcommand === 'generate'
   const isExplicitProd = input.nodeEnv === 'production' && isBuildCommand
@@ -56,17 +49,17 @@ export function assertFrontendBuildConfig(input: FrontendBuildGuardInput): void 
     return
   }
 
-  if (isExplicitProd && !allowMock && !isVercelMockDemo) {
-    if (input.apiMode !== 'api') {
-      throw new Error(
-        'Production build aborted: NUXT_PUBLIC_API_MODE must be "api" for production builds (set ALLOW_MOCK_BUILD=1 only for preview demos).'
-      )
-    }
-    if (input.apiBaseUrl.trim() && isLocalOrInsecureApiBaseUrl(input.apiBaseUrl)) {
-      throw new Error(
-        'Production build aborted: NUXT_PUBLIC_API_BASE_URL must use https:// and must not target localhost/127.0.0.1 in production.'
-      )
-    }
+  // Mock mode is valid for standalone demos and does not require an API.
+  // Only reject an explicitly configured insecure API URL in production.
+  if (
+    isExplicitProd
+    && input.apiMode === 'api'
+    && input.apiBaseUrl.trim()
+    && isLocalOrInsecureApiBaseUrl(input.apiBaseUrl)
+  ) {
+    throw new Error(
+      'Production build aborted: NUXT_PUBLIC_API_BASE_URL must use https:// and must not target localhost/127.0.0.1 in production.'
+    )
   }
 }
 

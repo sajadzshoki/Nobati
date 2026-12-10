@@ -75,7 +75,7 @@ function buildPopupElement(biz: BusinessWithDistance): HTMLElement {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className =
-    'mt-2 inline-flex w-full items-center justify-center rounded-lg bg-[#00A6FF] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0090E0] transition-colors cursor-pointer'
+    'mt-2 inline-flex w-full items-center justify-center rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer'
   btn.textContent = 'مشاهده و رزرو'
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
@@ -90,7 +90,7 @@ function createBusinessPinElement(index: number): HTMLElement {
   const el = document.createElement('button')
   el.type = 'button'
   el.className =
-    'flex size-8 items-center justify-center rounded-full border-2 border-white bg-[#00A6FF] text-xs font-bold text-white shadow-md transition-transform hover:scale-110 focus:outline-none cursor-pointer'
+    'flex size-8 items-center justify-center rounded-full border-2 border-white bg-primary text-xs font-bold text-white shadow-md transition-transform hover:scale-110 focus:outline-none cursor-pointer'
   el.textContent = toFaDigits(index + 1)
   return el
 }
@@ -101,11 +101,12 @@ function createUserPinElement(): HTMLElement {
   el.title = 'موقعیت شما'
 
   const pulse = document.createElement('span')
-  pulse.className = 'absolute inset-0 animate-ping rounded-full bg-[#00A6FF]/45'
+  pulse.className = 'absolute inset-0 animate-ping rounded-full'
+  pulse.style.backgroundColor = 'color-mix(in srgb, var(--wq-primary) 45%, transparent)'
   el.appendChild(pulse)
 
   const dot = document.createElement('span')
-  dot.className = 'relative size-3.5 rounded-full border-2 border-white bg-[#0077CC] shadow-sm'
+  dot.className = 'relative size-3.5 rounded-full border-2 border-white bg-primary shadow-sm'
   el.appendChild(dot)
 
   return el
